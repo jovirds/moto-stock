@@ -2,13 +2,15 @@ package dev.gui.moto_stock.modules.catalog.mapper;
 
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
+import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
+//import dev.gui.moto_stock.modules.catalog.entity.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ProductMapper {
 
-    public Product toEntity(ProductRequest productRequest) {
+    public Product toEntity(ProductRequest productRequest, Category category) {
         if (productRequest == null) {
             return null;
         }
@@ -25,8 +27,7 @@ public class ProductMapper {
                 .stockQuantity(productRequest.stockQuantity())
                 .minStock(productRequest.minStock())
                 .isActive(productRequest.isActive())
-                .categoryId(productRequest.categoryId())
-                .supplierId(productRequest.supplierId())
+                .category(category)
                 .build();
     }
 
@@ -48,14 +49,16 @@ public class ProductMapper {
                 product.getStockQuantity(),
                 product.getMinStock(),
                 product.getIsActive(),
-                product.getCategoryId(),
-                product.getSupplierId(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                //product.getSupplier() != null ? product.getSupplier().getId() : null,
+                null,
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );
     }
 
-    public void updateEntityFromRequest(ProductRequest productRequest, Product product) {
+    // 2. O Update também recebe os objetos prontos
+    public void updateEntityFromRequest(ProductRequest productRequest, Product product, Category category) {
         if (productRequest == null || product == null) {
             return;
         }
@@ -71,7 +74,6 @@ public class ProductMapper {
         product.setStockQuantity(productRequest.stockQuantity());
         product.setMinStock(productRequest.minStock());
         product.setIsActive(productRequest.isActive());
-        product.setCategoryId(productRequest.categoryId());
-        product.setSupplierId(productRequest.supplierId());
+        product.setCategory(category);
     }
 }

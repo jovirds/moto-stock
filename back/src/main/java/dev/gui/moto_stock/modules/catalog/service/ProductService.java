@@ -53,7 +53,6 @@ public class ProductService {
         return productMapper.toResponse(product);
     }
 
-    // 1. Listar Estoque Baixo (Alerta para o setor de compras)
     public List<ProductResponse> listProductsWithLowStock() {
         return productRepository.findProductsWithLowStock()
                 .stream()

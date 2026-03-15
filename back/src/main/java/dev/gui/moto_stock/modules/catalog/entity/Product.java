@@ -1,9 +1,7 @@
 package dev.gui.moto_stock.modules.catalog.entity;
 
 import dev.gui.moto_stock.core.model.BaseEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -50,11 +48,11 @@ public class Product extends BaseEntity {
     @Column(nullable = false)
     private Boolean isActive;
 
-    @Column(nullable = false)
-    private Long categoryId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
 
-    @Column(nullable = false)
-    private Long supplierId;
-
-
+    /*@ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supplier_id", nullable = false)
+    private Supplier supplier;*/
 }
