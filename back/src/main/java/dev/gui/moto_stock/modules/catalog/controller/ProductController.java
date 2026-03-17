@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.catalog.controller;
 
+import dev.gui.moto_stock.modules.catalog.dto.request.CategoryRequest;
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.service.ProductService;
@@ -20,8 +21,8 @@ public class ProductController {
 
     // POST
     @PostMapping
-    public ResponseEntity<ProductResponse> createProduct(@RequestBody @Valid ProductRequest productRequest) {
-        ProductResponse createdProduct = productService.createProduct(productRequest);
+    public ResponseEntity<ProductResponse> createProduct(@RequestBody @Valid ProductRequest productRequest, CategoryRequest categoryRequest) {
+        ProductResponse createdProduct = productService.createProduct(productRequest, categoryRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdProduct);
     }
 

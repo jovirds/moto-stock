@@ -28,6 +28,7 @@ public class ProductMapper {
                 .minStock(productRequest.minStock())
                 .isActive(productRequest.isActive())
                 .category(category)
+                //.supplier(supplier)
                 .build();
     }
 
@@ -57,7 +58,6 @@ public class ProductMapper {
         );
     }
 
-    // 2. O Update também recebe os objetos prontos
     public void updateEntityFromRequest(ProductRequest productRequest, Product product, Category category) {
         if (productRequest == null || product == null) {
             return;
@@ -75,5 +75,6 @@ public class ProductMapper {
         product.setMinStock(productRequest.minStock());
         product.setIsActive(productRequest.isActive());
         product.setCategory(category);
+        //product.setSupplier(supplier);
     }
 }
