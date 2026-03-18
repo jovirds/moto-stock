@@ -4,13 +4,13 @@ import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
-//import dev.gui.moto_stock.modules.catalog.entity.Supplier;
+import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ProductMapper {
 
-    public Product toEntity(ProductRequest productRequest, Category category) {
+    public Product toEntity(ProductRequest productRequest, Category category, Supplier supplier) {
         if (productRequest == null) {
             return null;
         }
@@ -28,7 +28,7 @@ public class ProductMapper {
                 .minStock(productRequest.minStock())
                 .isActive(productRequest.isActive())
                 .category(category)
-                //.supplier(supplier)
+                .supplier(supplier)
                 .build();
     }
 
@@ -51,14 +51,14 @@ public class ProductMapper {
                 product.getMinStock(),
                 product.getIsActive(),
                 product.getCategory() != null ? product.getCategory().getId() : null,
-                //product.getSupplier() != null ? product.getSupplier().getId() : null,
-                null,
+                product.getSupplier() != null ? product.getSupplier().getId() : null,
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );
     }
 
-    public void updateEntityFromRequest(ProductRequest productRequest, Product product, Category category) {
+    public void updateEntityFromRequest(ProductRequest productRequest, Product product, Category category, Supplier supplier) {
+
         if (productRequest == null || product == null) {
             return;
         }
@@ -75,6 +75,6 @@ public class ProductMapper {
         product.setMinStock(productRequest.minStock());
         product.setIsActive(productRequest.isActive());
         product.setCategory(category);
-        //product.setSupplier(supplier);
+        product.setSupplier(supplier);
     }
 }

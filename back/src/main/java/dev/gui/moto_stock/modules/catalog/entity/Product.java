@@ -1,6 +1,7 @@
 package dev.gui.moto_stock.modules.catalog.entity;
 
 import dev.gui.moto_stock.core.model.BaseEntity;
+import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -52,7 +53,7 @@ public class Product extends BaseEntity {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    /*@ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "supplier_id", nullable = false)
-    private Supplier supplier;*/
+    private Supplier supplier;
 }
