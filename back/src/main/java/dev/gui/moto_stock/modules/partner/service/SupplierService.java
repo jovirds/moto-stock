@@ -13,7 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class SuplierService {
+public class SupplierService {
 
 
     private final SupplierRepository supplierRepository;
@@ -56,14 +56,16 @@ public class SuplierService {
         return supplierMapper.toResponse(supplierById);
     }
 
-    //UPDATE
+    // UPDATE
+    @Transactional
     public SupplierResponse updateSupplier(Long supplierId, SupplierRequest supplierRequest){
 
         Supplier existingSupplier = supplierRepository.findById(supplierId)
                 .orElseThrow(() -> new RuntimeException("Fornecedor não encontrado com o ID: "+ supplierId));
 
-        if (supplierRepository.findByCnpj(supplierRequest.cnpj()).isPresent()) {
-            throw new IllegalArgumentException("Já existe um fornecedor cadastrado com o CNPJ: " + supplierRequest.cnpj());
+        if (!existingSupplier.getCnpj().equals(supplierRequest.cnpj()) &&
+                supplierRepository.findByCnpj(supplierRequest.cnpj()).isPresent()) {
+            throw new IllegalArgumentException("Já existe outro fornecedor cadastrado com o CNPJ: " + supplierRequest.cnpj());
         }
 
         supplierMapper.updateEntityFromRequest(existingSupplier, supplierRequest);
@@ -73,7 +75,8 @@ public class SuplierService {
         return supplierMapper.toResponse(updatedSupplier);
     }
 
-    //DELETE
+    // DELETE
+    @Transactional
     public void deleteSupplier(Long supplierId){
 
         Supplier existingSupplier = supplierRepository.findById(supplierId)
