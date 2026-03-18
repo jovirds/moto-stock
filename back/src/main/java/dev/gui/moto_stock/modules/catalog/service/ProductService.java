@@ -2,6 +2,7 @@ package dev.gui.moto_stock.modules.catalog.service;
 
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
+import dev.gui.moto_stock.modules.catalog.ensure.ProductEnsurer;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
 import dev.gui.moto_stock.modules.partner.entity.Supplier;
@@ -23,6 +24,8 @@ public class ProductService {
 
     private final ProductMapper productMapper;
 
+    private final ProductEnsurer productEnsurer;
+
     private final CategoryRepository categoryRepository;
 
     private final SupplierRepository supplierRepository;
@@ -31,13 +34,8 @@ public class ProductService {
     @Transactional
     public ProductResponse createProduct(ProductRequest product) {
 
-        if (productRepository.findBySKU(product.SKU()).isPresent()) {
-            throw new IllegalArgumentException("Já existe um produto cadastrado com o SKU: " + product.SKU());
-        }
-
-        if (productRepository.findByBarcode(product.barcode()).isPresent()) {
-            throw new IllegalArgumentException("Já existe um produto cadastrado com o código de barras: " + product.barcode());
-        }
+        productEnsurer.ensureSkuNotExists(product.SKU());
+        productEnsurer.ensureBarcodeNotExists(product.barcode());
 
         Category category = categoryRepository.findById(product.categoryId())
                 .orElseThrow(() -> new RuntimeException("Categoria não encontrada com o ID: " + product.categoryId()));
@@ -88,8 +86,10 @@ public class ProductService {
     }
 
     public ProductResponse findProductBySku(String sku) {
+
         Product product = productRepository.findBySKU(sku)
                 .orElseThrow(() -> new RuntimeException("Produto não encontrado com o SKU: " + sku));
+
         return productMapper.toResponse(product);
     }
 
@@ -108,15 +108,8 @@ public class ProductService {
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produto não encontrado com o ID: " + id));
 
-        if (!existingProduct.getSKU().equals(productRequest.SKU()) &&
-                productRepository.findBySKU(productRequest.SKU()).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro produto cadastrado com o SKU: " + productRequest.SKU());
-        }
-
-        if (!existingProduct.getBarcode().equals(productRequest.barcode()) &&
-                productRepository.findByBarcode(productRequest.barcode()).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro produto cadastrado com o código de barras: " + productRequest.barcode());
-        }
+        productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSKU());
+        productEnsurer.ensureBarcodeAvailableForUpdate(productRequest.barcode(), existingProduct.getBarcode());
 
         Category category = categoryRepository.findById(productRequest.categoryId())
                 .orElseThrow(() -> new RuntimeException("Categoria não encontrada com o ID: " + productRequest.categoryId()));
