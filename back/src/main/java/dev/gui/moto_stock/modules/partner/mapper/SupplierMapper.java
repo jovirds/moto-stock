@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 
 @Component
-public class SuplierMapper {
+public class SupplierMapper {
 
 
     public Supplier toEntity(SupplierRequest supplierRequest){
@@ -40,7 +40,7 @@ public class SuplierMapper {
         );
     }
 
-    public void updateEntityFromRequest(SupplierRequest supplierRequest, Supplier supplier){
+    public void updateEntityFromRequest(Supplier supplier, SupplierRequest supplierRequest){
 
         if (supplierRequest == null || supplier == null) {
             return;

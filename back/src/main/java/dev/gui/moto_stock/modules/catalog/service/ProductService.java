@@ -4,11 +4,11 @@ import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
-import dev.gui.moto_stock.modules.partner.entity.Supplier; // 👇 Import do Supplier
+import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import dev.gui.moto_stock.modules.catalog.mapper.ProductMapper;
 import dev.gui.moto_stock.modules.catalog.repository.CategoryRepository;
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
-import dev.gui.moto_stock.modules.partner.repository.SupplierRepository; // 👇 Import do SupplierRepository
+import dev.gui.moto_stock.modules.partner.repository.SupplierRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
