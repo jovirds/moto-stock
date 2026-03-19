@@ -1,4 +1,4 @@
-package dev.gui.moto_stock.modules.catalog.ensure;
+package dev.gui.moto_stock.modules.catalog.ensurer;
 
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;

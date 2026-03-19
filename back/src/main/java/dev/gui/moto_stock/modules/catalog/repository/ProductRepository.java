@@ -15,6 +15,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Optional<Product> findBySKU(String sku);
 
+    default Product getBySKU(String sku){
+        return findBySKU(sku).orElseThrow(() -> new RuntimeException());
+    }
+
     Optional<Product> findByBarcode(String barcode);
 
     Page<Product> findAllByIsActiveTrue(Pageable pageable);

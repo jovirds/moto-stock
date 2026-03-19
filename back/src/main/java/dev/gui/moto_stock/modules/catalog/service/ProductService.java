@@ -2,7 +2,7 @@ package dev.gui.moto_stock.modules.catalog.service;
 
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
-import dev.gui.moto_stock.modules.catalog.ensure.ProductEnsurer;
+import dev.gui.moto_stock.modules.catalog.ensurer.ProductEnsurer;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
 import dev.gui.moto_stock.modules.partner.entity.Supplier;
