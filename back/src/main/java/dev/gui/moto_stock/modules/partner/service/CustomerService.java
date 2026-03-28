@@ -2,6 +2,7 @@ package dev.gui.moto_stock.modules.partner.service;
 
 import dev.gui.moto_stock.modules.partner.dto.request.CustomerRequest;
 import dev.gui.moto_stock.modules.partner.dto.response.CustomerResponse;
+import dev.gui.moto_stock.modules.partner.ensurer.CustomerEnsurer;
 import dev.gui.moto_stock.modules.partner.entity.Customer;
 import dev.gui.moto_stock.modules.partner.mapper.CustomerMapper;
 import dev.gui.moto_stock.modules.partner.repository.CustomerRepository;
@@ -15,25 +16,20 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CustomerService {
 
-
     private final CustomerRepository customerRepository;
 
     private final CustomerMapper customerMapper;
+
+    private final CustomerEnsurer customerEnsurer;
 
     // POST
     @Transactional
     public CustomerResponse createCustomer(CustomerRequest request) {
 
-        if (customerRepository.findByCpf(request.cpf()).isPresent()) {
-            throw new IllegalArgumentException("Já existe um cliente cadastrado com este CPF: " + request.cpf());
-        }
-
-        if (customerRepository.findByEmail(request.email()).isPresent()) {
-            throw new IllegalArgumentException("Já existe um cliente cadastrado com este e-mail: " + request.email());
-        }
+        customerEnsurer.ensureCpfNotExists(request.cpf());
+        customerEnsurer.ensureEmailNotExists(request.email());
 
         Customer customerToSave = customerMapper.toEntity(request);
-
         Customer savedCustomer = customerRepository.save(customerToSave);
 
         return customerMapper.toResponse(savedCustomer);
@@ -41,7 +37,6 @@ public class CustomerService {
 
     // GET
     public List<CustomerResponse> listAllCustomers() {
-
         return customerRepository.findAll()
                 .stream()
                 .map(customerMapper::toResponse)
@@ -50,17 +45,13 @@ public class CustomerService {
 
     public CustomerResponse listCustomerById(Long id) {
 
-        Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado com o ID: " + id));
-
+        Customer customer = customerEnsurer.ensureCustomerExists(id);
         return customerMapper.toResponse(customer);
     }
 
     public CustomerResponse findCustomerByCpf(String cpf) {
 
-        Customer customer = customerRepository.findByCpf(cpf)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado com o CPF: " + cpf));
-
+        Customer customer = customerEnsurer.ensureCustomerExistsByCpf(cpf);
         return customerMapper.toResponse(customer);
     }
 
@@ -68,21 +59,12 @@ public class CustomerService {
     @Transactional
     public CustomerResponse updateCustomer(Long id, CustomerRequest request) {
 
-        Customer existingCustomer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado com o ID: " + id));
+        Customer existingCustomer = customerEnsurer.ensureCustomerExists(id);
 
-        if (!existingCustomer.getCpf().equals(request.cpf()) &&
-                customerRepository.findByCpf(request.cpf()).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro cliente cadastrado com este CPF: " + request.cpf());
-        }
-
-        if (!existingCustomer.getEmail().equals(request.email()) &&
-                customerRepository.findByEmail(request.email()).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro cliente cadastrado com este e-mail: " + request.email());
-        }
+        customerEnsurer.ensureCpfAvailableForUpdate(request.cpf(), existingCustomer.getCpf());
+        customerEnsurer.ensureEmailAvailableForUpdate(request.email(), existingCustomer.getEmail());
 
         customerMapper.updateEntityFromRequest(request, existingCustomer);
-
         Customer updatedCustomer = customerRepository.save(existingCustomer);
 
         return customerMapper.toResponse(updatedCustomer);
@@ -91,10 +73,7 @@ public class CustomerService {
     // DELETE
     @Transactional
     public void deleteCustomer(Long id) {
-
-        Customer existingCustomer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado com o ID: " + id));
-
-        customerRepository.save(existingCustomer);
+        Customer existingCustomer = customerEnsurer.ensureCustomerExists(id);
+        customerRepository.delete(existingCustomer);
     }
 }
