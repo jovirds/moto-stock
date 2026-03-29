@@ -1,11 +1,11 @@
 package dev.gui.moto_stock.modules.inventory.service;
 
-import dev.gui.moto_stock.core.exception.BusinessRuleException;
-import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
-
+import dev.gui.moto_stock.modules.catalog.entity.Product;
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
 import dev.gui.moto_stock.modules.inventory.dto.request.StockMovementRequest;
 import dev.gui.moto_stock.modules.inventory.dto.response.StockMovementResponse;
+import dev.gui.moto_stock.modules.inventory.ensurer.StockMovementEnsurer;
+import dev.gui.moto_stock.modules.inventory.entity.StockMovement;
 import dev.gui.moto_stock.modules.inventory.entity.enums.MovementType;
 import dev.gui.moto_stock.modules.inventory.mapper.StockMovementMapper;
 import dev.gui.moto_stock.modules.inventory.repository.StockMovementRepository;
@@ -19,68 +19,59 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StockMovementService {
 
-
     private final StockMovementRepository stockMovementRepository;
-
-    private final StockMovementMapper stockMovementMapper;
 
     private final ProductRepository productRepository;
 
+    private final StockMovementMapper stockMovementMapper;
 
-    //POST
+    private final StockMovementEnsurer stockMovementEnsurer;
+
+    // POST
     @Transactional
-    public StockMovementResponse createStockMovement(StockMovementRequest stockMovementRequest){
+    public StockMovementResponse createStockMovement(StockMovementRequest request) {
 
-        var product = productRepository.findById(stockMovementRequest.productId())
-                .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o ID: "+ stockMovementRequest.productId()));
+        Product product = stockMovementEnsurer.ensureProductExists(request.productId());
 
-        if (stockMovementRequest.movementType() == MovementType.ENTRY) {
+        if (request.movementType() == MovementType.ENTRY) {
+            product.setStockQuantity(product.getStockQuantity() + request.quantity());
 
-            product.setStockQuantity(product.getStockQuantity() + stockMovementRequest.quantity());
+        } else if (request.movementType() == MovementType.EXIT) {
 
-        } else if (stockMovementRequest.movementType() == MovementType.EXIT) {
-
-            if (product.getStockQuantity() < stockMovementRequest.quantity()) {
-                throw new BusinessRuleException("Estoque insuficiente. Quantidade atual: " + product.getStockQuantity());
-            }
-
-            product.setStockQuantity(product.getStockQuantity() - stockMovementRequest.quantity());
+            stockMovementEnsurer.ensureSufficientStock(product.getStockQuantity(), request.quantity());
+            product.setStockQuantity(product.getStockQuantity() - request.quantity());
         }
 
         productRepository.save(product);
 
-        var toSaveStockMovement = stockMovementMapper.toEntity(stockMovementRequest, product);
-        var stockMovement = stockMovementRepository.save(toSaveStockMovement);
+        StockMovement toSaveStockMovement = stockMovementMapper.toEntity(request, product);
+        StockMovement savedStockMovement = stockMovementRepository.save(toSaveStockMovement);
 
-        return stockMovementMapper.toResponse(stockMovement);
+        return stockMovementMapper.toResponse(savedStockMovement);
     }
 
-    //GET
-    public List<StockMovementResponse> listAllMovements(){
-
+    // GET
+    public List<StockMovementResponse> listAllMovements() {
         return stockMovementRepository.findAll()
                 .stream()
                 .map(stockMovementMapper::toResponse)
                 .toList();
     }
 
-    public StockMovementResponse findMovementById(Long id){
+    public StockMovementResponse findMovementById(Long id) {
 
-        var stockMovementById = stockMovementRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Movimentação não encontrada"));
+        StockMovement stockMovement = stockMovementEnsurer.ensureMovementExists(id);
 
-        return stockMovementMapper.toResponse(stockMovementById);
+        return stockMovementMapper.toResponse(stockMovement);
     }
 
-    public List<StockMovementResponse> listMovementsByProduct(Long productId){
+    public List<StockMovementResponse> listMovementsByProduct(Long productId) {
+
+        stockMovementEnsurer.ensureProductExists(productId);
 
         return stockMovementRepository.findByProductId(productId)
                 .stream()
                 .map(stockMovementMapper::toResponse)
                 .toList();
     }
-
-
-
-
 }
