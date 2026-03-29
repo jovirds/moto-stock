@@ -1,20 +1,17 @@
 package dev.gui.moto_stock.modules.sales.service;
 
-import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
-import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
 import dev.gui.moto_stock.modules.inventory.dto.request.StockMovementRequest;
 import dev.gui.moto_stock.modules.inventory.entity.enums.MovementType;
 import dev.gui.moto_stock.modules.inventory.service.StockMovementService;
 import dev.gui.moto_stock.modules.partner.entity.Customer;
-import dev.gui.moto_stock.modules.partner.repository.CustomerRepository;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleItemRequest;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleRequest;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
+import dev.gui.moto_stock.modules.sales.ensurer.SaleEnsurer;
 import dev.gui.moto_stock.modules.sales.entity.Sale;
 import dev.gui.moto_stock.modules.sales.entity.SaleItem;
 import dev.gui.moto_stock.modules.sales.mapper.SaleMapper;
-import dev.gui.moto_stock.modules.sales.repository.SaleItemRepository;
 import dev.gui.moto_stock.modules.sales.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,26 +25,32 @@ import java.util.List;
 public class SaleService {
 
     private final SaleRepository saleRepository;
-    private final SaleItemRepository saleItemRepository;
+
     private final SaleMapper saleMapper;
-    private final CustomerRepository customerRepository;
-    private final ProductRepository productRepository;
+
+    private final SaleEnsurer saleEnsurer;
+
     private final StockMovementService stockMovementService;
 
+    // POST
     @Transactional
     public SaleResponse createSale(SaleRequest saleRequest) {
+
         Customer customer = null;
         if (saleRequest.customerId() != null) {
-            customer = customerRepository.findById(saleRequest.customerId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o ID: " + saleRequest.customerId()));
+            customer = saleEnsurer.ensureCustomerExists(saleRequest.customerId());
         }
 
         Sale sale = saleMapper.toEntity(saleRequest, customer);
         sale.setIsActive(true);
 
+        if (sale.getTotalAmount() == null) {
+            sale.setTotalAmount(BigDecimal.ZERO);
+        }
+
         for (SaleItemRequest itemRequest : saleRequest.items()) {
-            Product product = productRepository.findById(itemRequest.productId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o ID: " + itemRequest.productId()));
+
+            Product product = saleEnsurer.ensureProductExists(itemRequest.productId());
 
             StockMovementRequest movementRequest = new StockMovementRequest(
                     product.getId(),
@@ -61,8 +64,9 @@ public class SaleService {
             SaleItem saleItem = saleMapper.toItemEntity(itemRequest, product);
 
             BigDecimal subTotal = saleItem.getUnitPrice().multiply(BigDecimal.valueOf(saleItem.getQuantity()));
-            sale.setTotalAmount(sale.getTotalAmount().add(subTotal));
+            saleItem.setSubTotal(subTotal);
 
+            sale.setTotalAmount(sale.getTotalAmount().add(subTotal));
             sale.addItem(saleItem);
         }
 
@@ -70,11 +74,10 @@ public class SaleService {
         return saleMapper.toResponse(savedSale);
     }
 
+    // GET
     public SaleResponse findSaleById(Long id) {
-        Sale saleById = saleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Venda não encontrada com o ID: " + id));
-
-        return saleMapper.toResponse(saleById);
+        Sale sale = saleEnsurer.ensureSaleExists(id);
+        return saleMapper.toResponse(sale);
     }
 
     public List<SaleResponse> listAllSales() {
@@ -85,6 +88,9 @@ public class SaleService {
     }
 
     public List<SaleResponse> listSalesByCustomer(Long customerId) {
+
+        saleEnsurer.ensureCustomerExists(customerId);
+
         return saleRepository.findByCustomerId(customerId)
                 .stream()
                 .map(saleMapper::toResponse)
@@ -100,17 +106,15 @@ public class SaleService {
 
     @Transactional
     public void cancelSale(Long saleId, Long userId) {
-        Sale sale = saleRepository.findById(saleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Venda não encontrada com o ID: " + saleId));
 
-        if (!sale.getIsActive()) {
-            throw new IllegalArgumentException("Esta venda já encontra-se cancelada.");
-        }
+        Sale sale = saleEnsurer.ensureSaleExists(saleId);
+
+        saleEnsurer.ensureSaleIsActive(sale);
 
         for (SaleItem item : sale.getItems()) {
             StockMovementRequest refundMovement = new StockMovementRequest(
                     item.getProduct().getId(),
-                    MovementType.ENTRY, // ou IN
+                    MovementType.ENTRY,
                     item.getQuantity(),
                     "Estorno por cancelamento da Venda #" + sale.getId(),
                     userId
