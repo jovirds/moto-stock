@@ -1,0 +1,45 @@
+package dev.gui.moto_stock.modules.user.controller;
+
+import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
+import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
+import dev.gui.moto_stock.modules.user.service.UserService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @PostMapping
+    public ResponseEntity<UserResponse> createUser(@RequestBody @Valid UserRequest request) {
+
+        UserResponse response = userService.createUser(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> findUserById(@PathVariable("id") Long id) {
+
+        UserResponse response = userService.findById(id);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<UserResponse>> listAllUsers() {
+
+        List<UserResponse> responses = userService.listAll();
+
+        return ResponseEntity.ok(responses);
+    }
+
+}
