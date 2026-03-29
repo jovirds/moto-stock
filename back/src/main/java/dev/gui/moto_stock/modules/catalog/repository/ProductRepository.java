@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -16,19 +15,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findBySKU(String sku);
 
     default Product getBySKU(String sku){
-        return findBySKU(sku).orElseThrow(() -> new RuntimeException());
+        return findBySKU(sku).orElseThrow(() -> new RuntimeException("Produto não encontrado com SKU: " + sku));
     }
 
     Optional<Product> findByBarcode(String barcode);
 
     Page<Product> findAllByIsActiveTrue(Pageable pageable);
 
-    List<Product> findByCategoryId(Long categoryId);
+    Page<Product> findByCategoryId(Long categoryId, Pageable pageable);
 
-    List<Product> findBySupplierId(Long supplierId);
+    Page<Product> findBySupplierId(Long supplierId, Pageable pageable);
 
-    List<Product> findByBrandIgnoreCase(String brand);
+    Page<Product> findByBrandIgnoreCase(String brand, Pageable pageable);
 
     @Query("SELECT p FROM Product p WHERE p.stockQuantity <= p.minStock AND p.isActive = true")
-    List<Product> findProductsWithLowStock();
+    Page<Product> findProductsWithLowStock(Pageable pageable);
 }

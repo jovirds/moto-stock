@@ -1,15 +1,16 @@
 package dev.gui.moto_stock.modules.catalog.controller;
 
-import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest; // 👇 Import mantido
+import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
@@ -27,8 +28,9 @@ public class ProductController {
 
     // GET
     @GetMapping
-    public ResponseEntity<List<ProductResponse>> listAllProducts() {
-        return ResponseEntity.ok(productService.listAllProducts());
+    public ResponseEntity<Page<ProductResponse>> listAllProducts(
+            @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(productService.listAllProducts(pageable));
     }
 
     @GetMapping("/{id}")
@@ -37,13 +39,16 @@ public class ProductController {
     }
 
     @GetMapping("/low-stock")
-    public ResponseEntity<List<ProductResponse>> listProductsWithLowStock() {
-        return ResponseEntity.ok(productService.listProductsWithLowStock());
+    public ResponseEntity<Page<ProductResponse>> listProductsWithLowStock(
+            @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(productService.listProductsWithLowStock(pageable));
     }
 
     @GetMapping("/category/{categoryId}")
-    public ResponseEntity<List<ProductResponse>> listProductsByCategory(@PathVariable("categoryId") Long categoryId) {
-        return ResponseEntity.ok(productService.listProductsByCategory(categoryId));
+    public ResponseEntity<Page<ProductResponse>> listProductsByCategory(
+            @PathVariable("categoryId") Long categoryId,
+            @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(productService.listProductsByCategory(categoryId, pageable));
     }
 
     // UPDATE

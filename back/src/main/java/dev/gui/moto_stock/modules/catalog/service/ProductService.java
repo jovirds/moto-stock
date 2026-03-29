@@ -9,17 +9,19 @@ import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import dev.gui.moto_stock.modules.catalog.mapper.ProductMapper;
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ProductService {
 
     private final ProductRepository productRepository;
+
     private final ProductMapper productMapper;
+
     private final ProductEnsurer productEnsurer;
 
     // POST
@@ -28,10 +30,8 @@ public class ProductService {
         productEnsurer.ensureSkuNotExists(productRequest.SKU());
         productEnsurer.ensureBarcodeNotExists(productRequest.barcode());
 
-
         Category category = productEnsurer.ensureCategoryExists(productRequest.categoryId());
         Supplier supplier = productEnsurer.ensureSupplierExists(productRequest.supplierId());
-
 
         Product productToSave = productMapper.toEntity(productRequest, category, supplier);
         productToSave.setIsActive(true);
@@ -41,11 +41,9 @@ public class ProductService {
     }
 
     // GET
-    public List<ProductResponse> listAllProducts() {
-        return productRepository.findAll()
-                .stream()
-                .map(productMapper::toResponse)
-                .toList();
+    public Page<ProductResponse> listAllProducts(Pageable pageable) {
+        return productRepository.findAll(pageable)
+                .map(productMapper::toResponse);
     }
 
     public ProductResponse listProductById(Long id) {
@@ -53,19 +51,15 @@ public class ProductService {
         return productMapper.toResponse(product);
     }
 
-    public List<ProductResponse> listProductsWithLowStock() {
-        return productRepository.findProductsWithLowStock()
-                .stream()
-                .map(productMapper::toResponse)
-                .toList();
+    public Page<ProductResponse> listProductsWithLowStock(Pageable pageable) {
+        return productRepository.findProductsWithLowStock(pageable)
+                .map(productMapper::toResponse);
     }
 
-    public List<ProductResponse> listProductsByCategory(Long categoryId) {
+    public Page<ProductResponse> listProductsByCategory(Long categoryId, Pageable pageable) {
         productEnsurer.ensureCategoryExists(categoryId);
-        return productRepository.findByCategoryId(categoryId)
-                .stream()
-                .map(productMapper::toResponse)
-                .toList();
+        return productRepository.findByCategoryId(categoryId, pageable)
+                .map(productMapper::toResponse);
     }
 
     public ProductResponse findProductBySku(String sku) {
@@ -81,7 +75,6 @@ public class ProductService {
     // UPDATE
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest productRequest) {
-
         Product existingProduct = productEnsurer.ensureProductExists(id);
 
         productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSKU());
@@ -89,7 +82,6 @@ public class ProductService {
 
         Category category = productEnsurer.ensureCategoryExists(productRequest.categoryId());
         Supplier supplier = productEnsurer.ensureSupplierExists(productRequest.supplierId());
-
 
         productMapper.updateEntityFromRequest(productRequest, existingProduct, category, supplier);
         Product updatedProduct = productRepository.save(existingProduct);
