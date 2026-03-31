@@ -1,0 +1,78 @@
+package dev.gui.moto_stock.modules.catalog.ensurer;
+
+import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
+import dev.gui.moto_stock.modules.catalog.entity.Category;
+import dev.gui.moto_stock.modules.catalog.entity.Product;
+import dev.gui.moto_stock.modules.catalog.repository.CategoryRepository;
+import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
+import dev.gui.moto_stock.modules.partner.entity.Supplier;
+import dev.gui.moto_stock.modules.partner.repository.SupplierRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class ProductEnsurer {
+
+    private final ProductRepository productRepository;
+
+    private final CategoryRepository categoryRepository;
+
+    private final SupplierRepository supplierRepository;
+
+
+    public void ensureSkuNotExists(String sku) {
+        if (productRepository.findBySKU(sku).isPresent()) {
+            throw new IllegalArgumentException("Já existe um produto cadastrado com o SKU: " + sku);
+        }
+    }
+
+    public void ensureBarcodeNotExists(String barcode) {
+        if (productRepository.findByBarcode(barcode).isPresent()) {
+            throw new IllegalArgumentException("Já existe um produto cadastrado com o código de barras: " + barcode);
+        }
+    }
+
+    public void ensureSkuAvailableForUpdate(String newSku, String existingSku) {
+        if (!existingSku.equals(newSku) && productRepository.findBySKU(newSku).isPresent()) {
+            throw new IllegalArgumentException("Já existe outro produto cadastrado com o SKU: " + newSku);
+        }
+    }
+
+    public void ensureBarcodeAvailableForUpdate(String newBarcode, String existingBarcode) {
+        if (!existingBarcode.equals(newBarcode) && productRepository.findByBarcode(newBarcode).isPresent()) {
+            throw new IllegalArgumentException("Já existe outro produto cadastrado com o código de barras: " + newBarcode);
+        }
+    }
+
+    public void ensureProductIsActive(Product product) {
+        if (!product.getIsActive()) {
+            throw new IllegalStateException("Este produto já está inativo no sistema.");
+        }
+    }
+
+    public Product ensureProductExists(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o ID: " + id));
+    }
+
+    public Product ensureProductExistsBySku(String sku) {
+        return productRepository.findBySKU(sku)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o SKU: " + sku));
+    }
+
+    public Product ensureProductExistsByBarcode(String barcode) {
+        return productRepository.findByBarcode(barcode)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o código de barras: " + barcode));
+    }
+
+    public Category ensureCategoryExists(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada com o ID: " + categoryId));
+    }
+
+    public Supplier ensureSupplierExists(Long supplierId) {
+        return supplierRepository.findById(supplierId)
+                .orElseThrow(() -> new ResourceNotFoundException("Fornecedor não encontrado com o ID: " + supplierId));
+    }
+}
