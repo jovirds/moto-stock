@@ -43,8 +43,8 @@ public class CategoryController {
         return ResponseEntity.ok(categoryById);
     }
 
-    @GetMapping("/name")
-    public ResponseEntity<CategoryResponse> listCategoryByName(@RequestBody String name){
+    @GetMapping("/name/{name}")
+    public ResponseEntity<CategoryResponse> listCategoryByName(@PathVariable("name") String name){
 
         CategoryResponse categoryById = categoryService.listCategoryByName(name);
 

@@ -64,10 +64,7 @@ public class SaleController {
 
     // PATCH
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancelSale(
-            @PathVariable("id") Long id,
-            @RequestParam("userId") Long userId 
-    ) {
+    public ResponseEntity<Void> cancelSale(@PathVariable("id") Long id, @RequestParam("userId") Long userId ) {
 
         saleService.cancelSale(id, userId);
 
