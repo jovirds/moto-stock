@@ -1,7 +1,7 @@
 
 export type MovementType = "ENTRY" | "EXIT" | "ADJUSTMENT";
 
-export interface CategoryResponse {
+export interface StockMovementResponse {
   id: number;
   productId : number;
   productName: string;

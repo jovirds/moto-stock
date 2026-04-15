@@ -1,4 +1,4 @@
-export interface SuppplierResponse {
+export interface SupplierResponse {
     id: number;
     name: string;
     cnpj: string;
