@@ -49,6 +49,14 @@ public class SecurityConfig {
                                 "/webjars/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/api/categories/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/api/suppliers/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/api/stock-movements/**").hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers("/api/customers/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
+                        .requestMatchers("/api/sales/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 );
