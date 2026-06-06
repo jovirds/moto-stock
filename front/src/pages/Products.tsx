@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,9 +28,108 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { listCategories } from "@/services/category";
+import { createProduct, listProducts } from "@/services/productService";
+import { listSuppliers } from "@/services/supplier";
+import type { CategoryResponse } from "@/types/category";
+import type { ProductRequest, ProductResponse } from "@/types/product";
+import type { SupplierResponse } from "@/types/supplier";
 
 export function Products() {
   const [open, setOpen] = useState(false);
+  const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [suppliers, setSuppliers] = useState<SupplierResponse[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function loadProducts() {
+    const page = await listProducts(0, 50);
+    setProducts(page.content);
+  }
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true);
+        setErrorMessage(null);
+        const [productsPage, categoryList, supplierList] = await Promise.all([
+          listProducts(0, 50),
+          listCategories(),
+          listSuppliers(),
+        ]);
+        setProducts(productsPage.content);
+        setCategories(categoryList);
+        setSuppliers(supplierList);
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadData();
+  }, []);
+
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category.name])),
+    [categories],
+  );
+
+  const filteredProducts = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) {
+      return products;
+    }
+
+    return products.filter((product) =>
+      [product.name, product.SKU, product.brand, product.barcode]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(term)),
+    );
+  }, [products, search]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    const payload: ProductRequest = {
+      name: String(formData.get("name") || ""),
+      description: String(formData.get("description") || ""),
+      brand: String(formData.get("brand") || ""),
+      compatibleModel: String(formData.get("compatibleModel") || ""),
+      barcode: String(formData.get("barcode") || ""),
+      SKU: String(formData.get("SKU") || ""),
+      costPrice: Number(formData.get("costPrice") || 0),
+      salePrice: Number(formData.get("salePrice") || 0),
+      stockQuantity: Number(formData.get("stockQuantity") || 0),
+      minStock: Number(formData.get("minStock") || 0),
+      isActive: true,
+      categoryId: Number(categoryId),
+      supplierId: Number(supplierId),
+    };
+
+    try {
+      setSaving(true);
+      setErrorMessage(null);
+      await createProduct(payload);
+      await loadProducts();
+      form.reset();
+      setCategoryId("");
+      setSupplierId("");
+      setOpen(false);
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -58,109 +158,65 @@ export function Products() {
 
             <Separator className="bg-border/50" />
 
-            <form className="p-6 space-y-5">
+            <form className="p-6 space-y-5" onSubmit={handleSubmit}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="nome"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
+                  <Label htmlFor="name" className="text-xs font-medium text-muted-foreground">
                     Nome *
                   </Label>
-                  <Input
-                    id="nome"
-                    placeholder="Ex: Pneu Michelin 120/70"
-                    className="h-9 border-border"
-                    required
-                  />
+                  <Input id="name" name="name" placeholder="Ex: Pneu Michelin 120/70" className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="sku"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
+                  <Label htmlFor="SKU" className="text-xs font-medium text-muted-foreground">
                     SKU *
                   </Label>
-                  <Input
-                    id="sku"
-                    placeholder="Ex: PN-MICH-001"
-                    className="h-9 border-border"
-                    required
-                  />
+                  <Input id="SKU" name="SKU" placeholder="Ex: PN-MICH-001" className="h-9 border-border" required />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="descricao"
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  Descrição
+                <Label htmlFor="description" className="text-xs font-medium text-muted-foreground">
+                  Descrição *
                 </Label>
-                <Textarea
-                  id="descricao"
-                  placeholder="Detalhes técnicos da peça..."
-                  className="border-border resize-none"
-                  rows={3}
-                />
+                <Textarea id="description" name="description" placeholder="Detalhes técnicos da peça..." className="border-border resize-none" rows={3} required />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="marca"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Marca
+                  <Label htmlFor="brand" className="text-xs font-medium text-muted-foreground">
+                    Marca *
                   </Label>
-                  <Input
-                    id="marca"
-                    placeholder="Ex: Michelin"
-                    className="h-9 border-border"
-                  />
+                  <Input id="brand" name="brand" placeholder="Ex: Michelin" className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="modelo"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Modelo Compatível
+                  <Label htmlFor="compatibleModel" className="text-xs font-medium text-muted-foreground">
+                    Modelo Compatível *
                   </Label>
-                  <Input
-                    id="modelo"
-                    placeholder="Ex: CB 500F, Fazer 250"
-                    className="h-9 border-border"
-                  />
+                  <Input id="compatibleModel" name="compatibleModel" placeholder="Ex: CB 500F, Fazer 250" className="h-9 border-border" required />
                 </div>
               </div>
 
-              <div className="grid grid-cols- grid-cols-[1fr,1fr] gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="barras"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Código de Barras
+                  <Label htmlFor="barcode" className="text-xs font-medium text-muted-foreground">
+                    Código de Barras *
                   </Label>
-                  <Input
-                    id="barras"
-                    placeholder="EAN-13"
-                    className="h-9 border-border"
-                  />
+                  <Input id="barcode" name="barcode" placeholder="EAN-13" className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-muted-foreground">
-                    Categoria
+                    Categoria *
                   </Label>
-                  <Select defaultValue="sem">
+                  <Select value={categoryId} onValueChange={setCategoryId} required>
                     <SelectTrigger className="h-9 border-border text-sm">
                       <SelectValue placeholder="Selecione..." />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border">
-                      <SelectItem value="sem">Sem categoria</SelectItem>
-                      <SelectItem value="pneus">Pneus</SelectItem>
-                      <SelectItem value="freios">Freios</SelectItem>
-                      <SelectItem value="motor">Motor</SelectItem>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={String(category.id)}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -168,106 +224,73 @@ export function Products() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="custo"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
+                  <Label htmlFor="costPrice" className="text-xs font-medium text-muted-foreground">
                     Preço Custo *
                   </Label>
-                  <Input
-                    id="custo"
-                    type="number"
-                    defaultValue={0}
-                    step="0.01"
-                    className="h-9 border-border"
-                    required
-                  />
+                  <Input id="costPrice" name="costPrice" type="number" defaultValue={0} min={0} step="0.01" className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="venda"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
+                  <Label htmlFor="salePrice" className="text-xs font-medium text-muted-foreground">
                     Preço Venda *
                   </Label>
-                  <Input
-                    id="venda"
-                    type="number"
-                    defaultValue={0}
-                    step="0.01"
-                    className="h-9 border-border"
-                    required
-                  />
+                  <Input id="salePrice" name="salePrice" type="number" defaultValue={0} min={0} step="0.01" className="h-9 border-border" required />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="qtd"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Qtd Estoque
+                  <Label htmlFor="stockQuantity" className="text-xs font-medium text-muted-foreground">
+                    Qtd Estoque *
                   </Label>
-                  <Input
-                    id="qtd"
-                    type="number"
-                    defaultValue={0}
-                    className="h-9 border-border"
-                  />
+                  <Input id="stockQuantity" name="stockQuantity" type="number" defaultValue={0} min={0} className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="minimo"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Estoque Mínimo
+                  <Label htmlFor="minStock" className="text-xs font-medium text-muted-foreground">
+                    Estoque Mínimo *
                   </Label>
-                  <Input
-                    id="minimo"
-                    type="number"
-                    defaultValue={5}
-                    className="h-9 border-border"
-                  />
+                  <Input id="minStock" name="minStock" type="number" defaultValue={5} min={0} className="h-9 border-border" required />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">
-                  Fornecedor
+                  Fornecedor *
                 </Label>
-                <Select defaultValue="sem_fornecedor">
+                <Select value={supplierId} onValueChange={setSupplierId} required>
                   <SelectTrigger className="h-9 border-border text-sm">
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border">
-                    <SelectItem value="sem_fornecedor">
-                      Sem fornecedor
-                    </SelectItem>
-                    <SelectItem value="distribuidora_x">
-                      Distribuidora X
-                    </SelectItem>
-                    <SelectItem value="moto_pecas_y">Moto Peças Y</SelectItem>
+                    {suppliers.map((supplier) => (
+                      <SelectItem key={supplier.id} value={String(supplier.id)}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <Button
-                type="submit"
-                className="w-full bg-orange-500 hover:bg-orange-600 mt-6"
-              >
-                Salvar
+              <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 mt-6" disabled={saving || !categoryId || !supplierId}>
+                {saving ? "Salvando..." : "Salvar"}
               </Button>
             </form>
           </DialogContent>
         </Dialog>
       </div>
 
+      {errorMessage && (
+        <div className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorMessage}
+        </div>
+      )}
+
       <div className="relative w-full max-w-sm">
         <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Buscar por nome ou SKU..."
           className="pl-9 h-9 border-border"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
       </div>
 
@@ -283,14 +306,34 @@ export function Products() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow className="border-0 hover:bg-transparent">
-              <TableCell
-                colSpan={5}
-                className="h-64 text-center text-muted-foreground"
-              >
-                Nenhum produto encontrado
-              </TableCell>
-            </TableRow>
+            {loading ? (
+              <TableRow className="border-0 hover:bg-transparent">
+                <TableCell colSpan={5} className="h-64 text-center text-muted-foreground">
+                  Carregando produtos...
+                </TableCell>
+              </TableRow>
+            ) : filteredProducts.length === 0 ? (
+              <TableRow className="border-0 hover:bg-transparent">
+                <TableCell colSpan={5} className="h-64 text-center text-muted-foreground">
+                  Nenhum produto encontrado
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredProducts.map((product) => (
+                <TableRow key={product.id} className="border-border/50">
+                  <TableCell>{product.SKU}</TableCell>
+                  <TableCell>{product.name}</TableCell>
+                  <TableCell>{categoryById.get(product.categoryId) || product.categoryId}</TableCell>
+                  <TableCell>
+                    {product.salePrice.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </TableCell>
+                  <TableCell>{product.stockQuantity}</TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

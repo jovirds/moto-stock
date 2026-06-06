@@ -1,12 +1,23 @@
 
+export interface SaleItemRequest {
+  productId: number;
+  quantity: number;
+}
+
+export interface SaleRequest {
+  customerId?: number | null;
+  userId: number;
+  items: SaleItemRequest[];
+}
+
 export interface SaleResponse {
   id: number;
-  customerId: number;
+  customerId: number | null;
   customerName: string;
   userId: number;
   totalAmount: number;
   createdAt: string;
-  items: SaleItemResponse[]; 
+  items: SaleItemResponse[];
 }
 
 export interface SaleItemResponse {

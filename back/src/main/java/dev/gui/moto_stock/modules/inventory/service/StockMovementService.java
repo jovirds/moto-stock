@@ -31,6 +31,15 @@ public class StockMovementService {
     // POST
     @Transactional
     public StockMovementResponse createStockMovement(StockMovementRequest request) {
+        return createStockMovement(request, request.userId());
+    }
+
+    @Transactional
+    public StockMovementResponse createStockMovement(StockMovementRequest request, Long userId) {
+
+        if (userId == null) {
+            throw new BusinessRuleException("Usuário responsável pela movimentação é obrigatório.");
+        }
 
         Product product = stockMovementEnsurer.ensureProductExists(request.productId());
 
@@ -48,6 +57,7 @@ public class StockMovementService {
         productRepository.save(product);
 
         StockMovement toSaveStockMovement = stockMovementMapper.toEntity(request, product);
+        toSaveStockMovement.setUserId(userId);
         StockMovement savedStockMovement = stockMovementRepository.save(toSaveStockMovement);
 
         return stockMovementMapper.toResponse(savedStockMovement);

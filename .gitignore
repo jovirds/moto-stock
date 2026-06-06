@@ -1,0 +1,17 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Docker local
+*.pid
+*.seed
+*.log
+
+# IDEs
+.idea/
+.vscode/
+
+# Ambientes locais na raiz
+.env
+.env.*
+!.env.example

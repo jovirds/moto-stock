@@ -8,26 +8,33 @@ import dev.gui.moto_stock.modules.sales.dto.response.SaleItemResponse;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
 import dev.gui.moto_stock.modules.sales.entity.Sale;
 import dev.gui.moto_stock.modules.sales.entity.SaleItem;
+import org.mapstruct.Builder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import java.math.BigDecimal;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true))
 public interface SaleMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "customer", source = "customer")
     @Mapping(target = "userId", source = "request.userId")
     @Mapping(target = "totalAmount", expression = "java(java.math.BigDecimal.ZERO)")
     @Mapping(target = "items", ignore = true)
+    @Mapping(target = "isActive", constant = "true")
     Sale toEntity(SaleRequest request, Customer customer);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "product", source = "product")
     @Mapping(target = "quantity", source = "request.quantity")
     @Mapping(target = "unitPrice", source = "product.salePrice")
     @Mapping(target = "sale", ignore = true)
+    @Mapping(target = "subTotal", ignore = true)
     SaleItem toItemEntity(SaleItemRequest request, Product product);
 
     @Mapping(target = "customerId", source = "customer.id")

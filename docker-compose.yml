@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: moto-stock-postgres
+    environment:
+      POSTGRES_DB: moto_stock
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d moto_stock"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  back:
+    build:
+      context: ./back
+    container_name: moto-stock-back
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/moto_stock
+      DB_USERNAME: postgres
+      DB_PASSWORD: admin
+      JPA_DDL_AUTO: update
+      JPA_SHOW_SQL: "false"
+      JWT_SECRET: MotoStockSuperSecretKeyParaJWTComPeloMenos32CaracteresDeTamanho
+      JWT_EXPIRATION_MILLISECONDS: 86400000
+      FRONTEND_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8080:8080"
+
+  front:
+    build:
+      context: ./front
+      args:
+        VITE_API_BASE_URL: http://localhost:8080/api
+    container_name: moto-stock-front
+    depends_on:
+      - back
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:

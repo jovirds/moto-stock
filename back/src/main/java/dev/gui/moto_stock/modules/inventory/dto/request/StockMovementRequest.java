@@ -20,7 +20,6 @@ public record StockMovementRequest(
         @NotBlank(message = "A observação é obrigatória")
         String observation,
 
-        @NotNull(message = "O ID do usuário responsável é obrigatório")
         Long userId
 ) {
 }

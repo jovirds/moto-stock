@@ -1,7 +1,10 @@
 import axios from "axios";
+import { clearToken, getToken } from "@/lib/auth-storage";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8080/api",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -9,7 +12,7 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("auth_token");
+    const token = getToken();
 
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -29,8 +32,10 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       console.error("Sessão expirada ou token inválido");
-      localStorage.removeItem("auth_token");
-      window.location.href = "/login";
+      clearToken();
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   },

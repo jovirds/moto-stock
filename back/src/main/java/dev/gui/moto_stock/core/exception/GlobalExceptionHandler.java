@@ -1,4 +1,4 @@
-wpackage dev.gui.moto_stock.core.exception;
+package dev.gui.moto_stock.core.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
