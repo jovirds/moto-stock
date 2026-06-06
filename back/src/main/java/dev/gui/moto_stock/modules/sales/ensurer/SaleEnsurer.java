@@ -28,6 +28,12 @@ public class SaleEnsurer {
         }
     }
 
+    public void ensureProductIsActive(Product product) {
+        if (!product.getIsActive()) {
+            throw new BusinessRuleException("Produto inativo não pode ser vendido.");
+        }
+    }
+
     public Sale ensureSaleExists(Long id) {
         return saleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venda não encontrada com o ID: " + id));

@@ -21,11 +21,11 @@ public interface SaleMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "customer", source = "customer")
-    @Mapping(target = "userId", source = "request.userId")
+    @Mapping(target = "userId", source = "userId")
     @Mapping(target = "totalAmount", expression = "java(java.math.BigDecimal.ZERO)")
     @Mapping(target = "items", ignore = true)
     @Mapping(target = "isActive", constant = "true")
-    Sale toEntity(SaleRequest request, Customer customer);
+    Sale toEntity(SaleRequest request, Customer customer, Long userId);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

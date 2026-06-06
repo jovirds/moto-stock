@@ -34,14 +34,14 @@ public class SaleService {
 
     // POST
     @Transactional
-    public SaleResponse createSale(SaleRequest saleRequest) {
+    public SaleResponse createSale(SaleRequest saleRequest, Long authenticatedUserId) {
 
         Customer customer = null;
         if (saleRequest.customerId() != null) {
             customer = saleEnsurer.ensureCustomerExists(saleRequest.customerId());
         }
 
-        Sale sale = saleMapper.toEntity(saleRequest, customer);
+        Sale sale = saleMapper.toEntity(saleRequest, customer, authenticatedUserId);
         sale.setIsActive(true);
 
         if (sale.getTotalAmount() == null) {
@@ -51,19 +51,23 @@ public class SaleService {
         for (SaleItemRequest itemRequest : saleRequest.items()) {
 
             Product product = saleEnsurer.ensureProductExists(itemRequest.productId());
+            saleEnsurer.ensureProductIsActive(product);
 
             StockMovementRequest movementRequest = new StockMovementRequest(
                     product.getId(),
                     MovementType.EXIT,
                     itemRequest.quantity(),
                     "Saída gerada pela venda",
-                    saleRequest.userId()
+                    authenticatedUserId
             );
+
             stockMovementService.createStockMovement(movementRequest);
 
             SaleItem saleItem = saleMapper.toItemEntity(itemRequest, product);
 
-            BigDecimal subTotal = saleItem.getUnitPrice().multiply(BigDecimal.valueOf(saleItem.getQuantity()));
+            BigDecimal subTotal = saleItem.getUnitPrice()
+                    .multiply(BigDecimal.valueOf(saleItem.getQuantity()));
+
             saleItem.setSubTotal(subTotal);
 
             sale.setTotalAmount(sale.getTotalAmount().add(subTotal));
