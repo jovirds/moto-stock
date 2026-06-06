@@ -4,6 +4,7 @@ import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.partner.entity.Customer;
 import dev.gui.moto_stock.modules.partner.repository.CustomerRepository;
+import dev.gui.moto_stock.modules.sales.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Component;
 public class CustomerEnsurer {
 
     private final CustomerRepository customerRepository;
+
+    private final SaleRepository saleRepository;
 
 
     public void ensureCpfNotExists(String cpf) {
@@ -39,6 +42,11 @@ public class CustomerEnsurer {
         }
     }
 
+    public void ensureCustomerHasNoLinkedSales(Long customerId) {
+        if (saleRepository.existsByCustomerId(customerId)) {
+            throw new BusinessRuleException("Cliente não pode ser excluído porque possui vendas vinculadas.");
+        }
+    }
 
     public Customer ensureCustomerExists(Long id) {
         return customerRepository.findById(id)

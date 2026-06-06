@@ -69,6 +69,9 @@ public class CategoryService {
     @Transactional
     public void deleteCategory(Long id) {
         Category existingCategory = categoryEnsurer.ensureCategoryExists(id);
+
+        categoryEnsurer.ensureCategoryHasNoLinkedProducts(id);
+
         categoryRepository.delete(existingCategory);
     }
 }

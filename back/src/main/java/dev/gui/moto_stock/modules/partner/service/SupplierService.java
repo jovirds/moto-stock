@@ -67,6 +67,9 @@ public class SupplierService {
     public void deleteSupplier(Long supplierId) {
 
         Supplier existingSupplier = supplierEnsurer.ensureSupplierExists(supplierId);
+
+        supplierEnsurer.ensureSupplierHasNoLinkedProducts(supplierId);
+
         supplierRepository.delete(existingSupplier);
     }
 }

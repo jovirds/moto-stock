@@ -26,6 +26,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Page<Product> findBySupplierId(Long supplierId, Pageable pageable);
 
+    boolean existsByCategoryId(Long categoryId);
+
+    boolean existsBySupplierId(Long supplierId);
+
     Page<Product> findByBrandIgnoreCase(String brand, Pageable pageable);
 
     @Query("SELECT p FROM Product p WHERE p.stockQuantity <= p.minStock AND p.isActive = true")

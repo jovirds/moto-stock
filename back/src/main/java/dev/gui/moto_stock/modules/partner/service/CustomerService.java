@@ -74,6 +74,9 @@ public class CustomerService {
     @Transactional
     public void deleteCustomer(Long id) {
         Customer existingCustomer = customerEnsurer.ensureCustomerExists(id);
+
+        customerEnsurer.ensureCustomerHasNoLinkedSales(id);
+
         customerRepository.delete(existingCustomer);
     }
 }
