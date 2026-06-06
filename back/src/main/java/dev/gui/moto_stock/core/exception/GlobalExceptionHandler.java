@@ -1,11 +1,9 @@
-package dev.gui.moto_stock.exception;
+wpackage dev.gui.moto_stock.core.exception;
 
-import dev.gui.moto_stock.core.exception.BusinessRuleException;
-import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
-import dev.gui.moto_stock.core.exception.StandardError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -36,13 +34,27 @@ public class GlobalExceptionHandler {
 
         StandardError err = new StandardError(
                 LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(), 
+                HttpStatus.BAD_REQUEST.value(),
                 "Violação de regra de negócio",
                 e.getMessage(),
                 request.getRequestURI()
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<StandardError> handleAuthentication(AuthenticationException e, HttpServletRequest request) {
+
+        StandardError err = new StandardError(
+                LocalDateTime.now(),
+                HttpStatus.UNAUTHORIZED.value(),
+                "Falha de autenticação",
+                "Credenciais inválidas",
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

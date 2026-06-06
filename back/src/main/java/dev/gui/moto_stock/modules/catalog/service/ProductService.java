@@ -77,7 +77,7 @@ public class ProductService {
     public ProductResponse updateProduct(Long id, ProductRequest productRequest) {
         Product existingProduct = productEnsurer.ensureProductExists(id);
 
-        productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSKU());
+        productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSku());
         productEnsurer.ensureBarcodeAvailableForUpdate(productRequest.barcode(), existingProduct.getBarcode());
 
         Category category = productEnsurer.ensureCategoryExists(productRequest.categoryId());

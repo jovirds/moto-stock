@@ -53,7 +53,7 @@ public class CategoryController {
 
     //UPDATE
     @PutMapping("/{id}")
-    public ResponseEntity<CategoryResponse> updateCategory(@PathVariable("id") Long id, @RequestBody CategoryRequest categoryRequest){
+    public ResponseEntity<CategoryResponse> updateCategory(@PathVariable("id") Long id, @RequestBody @Valid CategoryRequest categoryRequest){
 
         CategoryResponse updatedCategory = categoryService.updateCategory(id, categoryRequest);
 

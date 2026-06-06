@@ -1,4 +1,4 @@
-package dev.gui.moto_stock.core.model;
+package dev.gui.moto_stock.core.common;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

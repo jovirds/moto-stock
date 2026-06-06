@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.catalog.ensurer;
 
+import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
@@ -22,32 +23,32 @@ public class ProductEnsurer {
 
 
     public void ensureSkuNotExists(String sku) {
-        if (productRepository.findBySKU(sku).isPresent()) {
-            throw new IllegalArgumentException("Já existe um produto cadastrado com o SKU: " + sku);
+        if (productRepository.findBySku(sku).isPresent()) {
+            throw new BusinessRuleException("Já existe um produto cadastrado com o SKU: " + sku);
         }
     }
 
     public void ensureBarcodeNotExists(String barcode) {
         if (productRepository.findByBarcode(barcode).isPresent()) {
-            throw new IllegalArgumentException("Já existe um produto cadastrado com o código de barras: " + barcode);
+            throw new BusinessRuleException("Já existe um produto cadastrado com o código de barras: " + barcode);
         }
     }
 
     public void ensureSkuAvailableForUpdate(String newSku, String existingSku) {
-        if (!existingSku.equals(newSku) && productRepository.findBySKU(newSku).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro produto cadastrado com o SKU: " + newSku);
+        if (!existingSku.equals(newSku) && productRepository.findBySku(newSku).isPresent()) {
+            throw new BusinessRuleException("Já existe outro produto cadastrado com o SKU: " + newSku);
         }
     }
 
     public void ensureBarcodeAvailableForUpdate(String newBarcode, String existingBarcode) {
         if (!existingBarcode.equals(newBarcode) && productRepository.findByBarcode(newBarcode).isPresent()) {
-            throw new IllegalArgumentException("Já existe outro produto cadastrado com o código de barras: " + newBarcode);
+            throw new BusinessRuleException("Já existe outro produto cadastrado com o código de barras: " + newBarcode);
         }
     }
 
     public void ensureProductIsActive(Product product) {
         if (!product.getIsActive()) {
-            throw new IllegalStateException("Este produto já está inativo no sistema.");
+            throw new BusinessRuleException("Este produto já está inativo no sistema.");
         }
     }
 
@@ -57,7 +58,7 @@ public class ProductEnsurer {
     }
 
     public Product ensureProductExistsBySku(String sku) {
-        return productRepository.findBySKU(sku)
+        return productRepository.findBySku(sku)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o SKU: " + sku));
     }
 

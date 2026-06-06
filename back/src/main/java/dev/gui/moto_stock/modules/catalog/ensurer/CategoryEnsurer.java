@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.catalog.ensurer;
 
+import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.repository.CategoryRepository;
@@ -14,13 +15,13 @@ public class CategoryEnsurer {
 
     public void ensureNameNotExists(String name) {
         if (categoryRepository.findByName(name).isPresent()) {
-            throw new IllegalArgumentException("Já existe uma categoria cadastrada com o nome: " + name);
+            throw new BusinessRuleException("Já existe uma categoria cadastrada com o nome: " + name);
         }
     }
 
     public void ensureNameAvailableForUpdate(String newName, String existingName) {
         if (!existingName.equalsIgnoreCase(newName) && categoryRepository.findByName(newName).isPresent()) {
-            throw new IllegalArgumentException("Já existe outra categoria cadastrada com o nome: " + newName);
+            throw new BusinessRuleException("Já existe outra categoria cadastrada com o nome: " + newName);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.user.ensurer;
 
+import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.user.entity.User;
 import dev.gui.moto_stock.modules.user.repository.UserRepository;
@@ -14,7 +15,7 @@ public class UserEnsurer {
 
     public void ensureEmailNotExists(String email) {
         if (userRepository.findByEmail(email).isPresent()) {
-            throw new IllegalArgumentException("Já existe um usuário cadastrado com este e-mail: " + email);
+            throw new BusinessRuleException("Já existe um usuário cadastrado com este e-mail: " + email);
         }
     }
 

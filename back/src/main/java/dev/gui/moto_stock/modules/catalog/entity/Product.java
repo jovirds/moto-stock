@@ -1,6 +1,6 @@
 package dev.gui.moto_stock.modules.catalog.entity;
 
-import dev.gui.moto_stock.core.model.BaseEntity;
+import dev.gui.moto_stock.core.common.BaseEntity;
 import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,16 +28,16 @@ public class Product extends BaseEntity {
     @Column(nullable = false)
     private String compatibleModel;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String barcode;
 
-    @Column(nullable = false)
-    private String SKU;
+    @Column(nullable = false, unique = true)
+    private String sku;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal costPrice;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal salePrice;
 
     @Column(nullable = false)

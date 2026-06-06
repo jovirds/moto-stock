@@ -8,67 +8,51 @@ import dev.gui.moto_stock.modules.sales.dto.response.SaleItemResponse;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
 import dev.gui.moto_stock.modules.sales.entity.Sale;
 import dev.gui.moto_stock.modules.sales.entity.SaleItem;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.math.BigDecimal;
-import java.util.List;
 
-@Component
-public class SaleMapper {
+@Mapper(componentModel = "spring")
+public interface SaleMapper {
 
-    public Sale toEntity(SaleRequest request, Customer customer) {
-        if (request == null) return null;
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "customer", source = "customer")
+    @Mapping(target = "userId", source = "request.userId")
+    @Mapping(target = "totalAmount", expression = "java(java.math.BigDecimal.ZERO)")
+    @Mapping(target = "items", ignore = true)
+    Sale toEntity(SaleRequest request, Customer customer);
 
-        return Sale.builder()
-                .customer(customer)
-                .userId(request.userId())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "product", source = "product")
+    @Mapping(target = "quantity", source = "request.quantity")
+    @Mapping(target = "unitPrice", source = "product.salePrice")
+    @Mapping(target = "sale", ignore = true)
+    SaleItem toItemEntity(SaleItemRequest request, Product product);
+
+    @Mapping(target = "customerId", source = "customer.id")
+    @Mapping(target = "customerName", expression = "java(getCustomerName(sale))")
+    @Mapping(target = "items", source = "items")
+    SaleResponse toResponse(Sale sale);
+
+    @Mapping(target = "productId", source = "product.id")
+    @Mapping(target = "productName", source = "product.name")
+    @Mapping(target = "subTotal", expression = "java(calculateSubTotal(item))")
+    SaleItemResponse toItemResponse(SaleItem item);
+
+    default String getCustomerName(Sale sale) {
+        if (sale == null || sale.getCustomer() == null) {
+            return "Venda Avulsa";
+        }
+
+        return sale.getCustomer().getName();
     }
 
-    public SaleItem toItemEntity(SaleItemRequest request, Product product) {
-        if (request == null || product == null) return null;
+    default BigDecimal calculateSubTotal(SaleItem item) {
+        if (item == null || item.getUnitPrice() == null || item.getQuantity() == null) {
+            return BigDecimal.ZERO;
+        }
 
-        return SaleItem.builder()
-                .product(product)
-                .quantity(request.quantity())
-                .unitPrice(product.getSalePrice())
-                .build();
-    }
-
-    public SaleResponse toResponse(Sale sale) {
-        if (sale == null) return null;
-
-        List<SaleItemResponse> itemsResponse = sale.getItems().stream()
-                .map(this::toItemResponse)
-                .toList();
-
-        String customerName = (sale.getCustomer() != null) ? sale.getCustomer().getName() : "Venda Avulsa";
-        Long customerId = (sale.getCustomer() != null) ? sale.getCustomer().getId() : null;
-
-        return new SaleResponse(
-                sale.getId(),
-                customerId,
-                customerName,
-                sale.getUserId(),
-                sale.getTotalAmount(),
-                sale.getCreatedAt(),
-                itemsResponse
-        );
-    }
-
-    public SaleItemResponse toItemResponse(SaleItem item) {
-        if (item == null) return null;
-
-        BigDecimal subTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-
-        return new SaleItemResponse(
-                item.getId(),
-                item.getProduct().getId(),
-                item.getProduct().getName(),
-                item.getQuantity(),
-                item.getUnitPrice(),
-                subTotal
-        );
+        return item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
     }
 }

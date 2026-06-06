@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.inventory.service;
 
+import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
 import dev.gui.moto_stock.modules.inventory.dto.request.StockMovementRequest;
@@ -40,6 +41,8 @@ public class StockMovementService {
 
             stockMovementEnsurer.ensureSufficientStock(product.getStockQuantity(), request.quantity());
             product.setStockQuantity(product.getStockQuantity() - request.quantity());
+        } else {
+            throw new BusinessRuleException("Tipo de movimentação de estoque não suportado: " + request.movementType());
         }
 
         productRepository.save(product);

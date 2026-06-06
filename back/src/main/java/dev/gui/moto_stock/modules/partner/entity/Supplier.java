@@ -1,7 +1,7 @@
 package dev.gui.moto_stock.modules.partner.entity;
 
 
-import dev.gui.moto_stock.core.model.BaseEntity;
+import dev.gui.moto_stock.core.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

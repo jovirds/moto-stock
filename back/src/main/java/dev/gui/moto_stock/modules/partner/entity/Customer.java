@@ -1,6 +1,6 @@
 package dev.gui.moto_stock.modules.partner.entity;
 
-import dev.gui.moto_stock.core.model.BaseEntity;
+import dev.gui.moto_stock.core.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -21,7 +21,7 @@ public class Customer extends BaseEntity {
     @Column(nullable = false, unique = true)
     private String cpf;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String email;
 
     @Column(nullable = false)

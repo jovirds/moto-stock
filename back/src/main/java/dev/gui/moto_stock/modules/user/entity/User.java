@@ -1,6 +1,6 @@
 package dev.gui.moto_stock.modules.user.entity;
 
-import dev.gui.moto_stock.core.model.BaseEntity;
+import dev.gui.moto_stock.core.common.BaseEntity;
 import dev.gui.moto_stock.modules.user.entity.enums.AppRole;
 import jakarta.persistence.*;
 import lombok.*;

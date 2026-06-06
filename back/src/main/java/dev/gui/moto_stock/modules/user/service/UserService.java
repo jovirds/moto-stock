@@ -4,6 +4,7 @@ import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
 import dev.gui.moto_stock.modules.user.ensurer.UserEnsurer;
 import dev.gui.moto_stock.modules.user.entity.User;
+import dev.gui.moto_stock.modules.user.entity.enums.AppRole;
 import dev.gui.moto_stock.modules.user.mapper.UserMapper;
 import dev.gui.moto_stock.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,18 @@ public class UserService {
 
         User savedUser = userRepository.save(userToSave);
         return userMapper.toResponse(savedUser);
+    }
+
+    @Transactional
+    public UserResponse registerUser(UserRequest request) {
+        UserRequest registerRequest = new UserRequest(
+                request.name(),
+                request.email(),
+                request.password(),
+                AppRole.EMPLOYEE
+        );
+
+        return createUser(registerRequest);
     }
 
     public List<UserResponse> listAll() {

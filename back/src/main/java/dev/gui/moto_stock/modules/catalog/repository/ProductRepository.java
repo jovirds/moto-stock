@@ -12,10 +12,10 @@ import java.util.Optional;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    Optional<Product> findBySKU(String sku);
+    Optional<Product> findBySku(String sku);
 
-    default Product getBySKU(String sku){
-        return findBySKU(sku).orElseThrow(() -> new RuntimeException("Produto não encontrado com SKU: " + sku));
+    default Product getBySku(String sku){
+        return findBySku(sku).orElseThrow(() -> new RuntimeException("Produto não encontrado com SKU: " + sku));
     }
 
     Optional<Product> findByBarcode(String barcode);

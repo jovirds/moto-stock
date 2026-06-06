@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.sales.ensurer;
 
+import dev.gui.moto_stock.core.exception.BusinessRuleException;
 import dev.gui.moto_stock.core.exception.ResourceNotFoundException;
 import dev.gui.moto_stock.modules.catalog.entity.Product;
 import dev.gui.moto_stock.modules.catalog.repository.ProductRepository;
@@ -23,7 +24,7 @@ public class SaleEnsurer {
 
     public void ensureSaleIsActive(Sale sale) {
         if (!sale.getIsActive()) {
-            throw new IllegalArgumentException("Esta venda já encontra-se cancelada.");
+            throw new BusinessRuleException("Esta venda já encontra-se cancelada.");
         }
     }
 
