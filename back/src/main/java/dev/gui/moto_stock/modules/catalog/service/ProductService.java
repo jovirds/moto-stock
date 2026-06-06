@@ -42,7 +42,7 @@ public class ProductService {
 
     // GET
     public Page<ProductResponse> listAllProducts(Pageable pageable) {
-        return productRepository.findAll(pageable)
+        return productRepository.findAllByIsActiveTrue(pageable)
                 .map(productMapper::toResponse);
     }
 
@@ -76,6 +76,8 @@ public class ProductService {
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest productRequest) {
         Product existingProduct = productEnsurer.ensureProductExists(id);
+
+        productEnsurer.ensureStockQuantityWasNotChanged(existingProduct.getStockQuantity(), productRequest.stockQuantity());
 
         productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSku());
         productEnsurer.ensureBarcodeAvailableForUpdate(productRequest.barcode(), existingProduct.getBarcode());

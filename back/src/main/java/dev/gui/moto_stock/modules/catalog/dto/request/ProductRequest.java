@@ -2,6 +2,7 @@ package dev.gui.moto_stock.modules.catalog.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
@@ -26,11 +27,11 @@ public record ProductRequest(
         String SKU,
 
         @NotNull(message = "O preço de custo é obrigatório")
-        @PositiveOrZero(message = "O preço de custo não pode ser negativo")
+        @Positive(message = "O preço de custo deve ser maior que zero")
         BigDecimal costPrice,
 
         @NotNull(message = "O preço de venda é obrigatório")
-        @PositiveOrZero(message = "O preço de venda não pode ser negativo")
+        @Positive(message = "O preço de venda deve ser maior que zero")
         BigDecimal salePrice,
 
         @NotNull(message = "A quantidade em estoque é obrigatória")

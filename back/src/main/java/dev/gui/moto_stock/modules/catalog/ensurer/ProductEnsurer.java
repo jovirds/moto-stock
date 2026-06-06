@@ -11,6 +11,8 @@ import dev.gui.moto_stock.modules.partner.repository.SupplierRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 @Component
 @RequiredArgsConstructor
 public class ProductEnsurer {
@@ -49,6 +51,12 @@ public class ProductEnsurer {
     public void ensureProductIsActive(Product product) {
         if (!product.getIsActive()) {
             throw new BusinessRuleException("Este produto já está inativo no sistema.");
+        }
+    }
+
+    public void ensureStockQuantityWasNotChanged(Integer currentStockQuantity, Integer requestedStockQuantity) {
+        if (!Objects.equals(currentStockQuantity, requestedStockQuantity)) {
+            throw new BusinessRuleException("Estoque não pode ser alterado pelo cadastro do produto. Use movimentações de estoque.");
         }
     }
 
