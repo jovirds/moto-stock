@@ -1,5 +1,5 @@
 
-export type MovementType = "ENTRY" | "EXIT" | "ADJUSTMENT";
+export type MovementType = "ENTRY" | "EXIT";
 
 export interface StockMovementRequest {
   productId: number;

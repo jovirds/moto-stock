@@ -12,6 +12,12 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    const url = config.url ?? "";
+
+    if (url.startsWith("/auth/")) {
+      return config;
+    }
+
     const token = getToken();
 
     if (token && config.headers) {
@@ -31,7 +37,6 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
-      console.error("Sessão expirada ou token inválido");
       clearToken();
       if (window.location.pathname !== "/login") {
         window.location.href = "/login";

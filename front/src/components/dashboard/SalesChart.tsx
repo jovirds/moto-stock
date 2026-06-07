@@ -1,23 +1,28 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
-const recentSales = [
-  { name: "qua.", vendas: 1 },
-  { name: "qui.", vendas: 0 },
-  { name: "sex.", vendas: 0 },
-  { name: "sáb.", vendas: 2 },
-  { name: "dom.", vendas: 3 },
-  { name: "seg.", vendas: 0 },
-  { name: "ter.", vendas: 1 },
-];
+type SalesChartPoint = {
+  name: string;
+  vendas: number;
+};
 
-export function SalesChart() {
+type SalesChartProps = {
+  data: SalesChartPoint[];
+  loading?: boolean;
+};
+
+export function SalesChart({ data, loading = false }: SalesChartProps) {
   return (
-    <div className="bg-card border border-border rounded-lg p-5 shadow-sm w-full">
+    <div className="w-full rounded-lg border border-border bg-card p-5 shadow-sm">
       <h3 className="text-sm font-medium text-muted-foreground mb-4">Vendas dos últimos 7 dias</h3>
       
       <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={recentSales}>
+        {loading ? (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            Carregando gráfico...
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data}>
             
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 12% 20%)" />
             
@@ -35,8 +40,7 @@ export function SalesChart() {
               fontSize={12} 
               tickLine={true} 
               axisLine={{ stroke: "hsl(220 12% 20%)" }} // Linha vertical da esquerda de volta
-              domain={[0, 4]} 
-              ticks={[0, 1, 2, 3, 4]} 
+              allowDecimals={false}
               dx={-5}
             />
             
@@ -52,8 +56,9 @@ export function SalesChart() {
             
             <Bar dataKey="vendas" fill="hsl(20 90% 52%)" radius={[4, 4, 0, 0]} />
             
-          </BarChart>
-        </ResponsiveContainer>
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

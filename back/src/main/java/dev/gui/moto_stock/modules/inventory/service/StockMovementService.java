@@ -44,12 +44,12 @@ public class StockMovementService {
         Product product = stockMovementEnsurer.ensureProductExists(request.productId());
 
         if (request.movementType() == MovementType.ENTRY) {
-            product.setStockQuantity(product.getStockQuantity() + request.quantity());
+        product.setStockQuantity(product.getStockQuantity() + request.quantity());
 
         } else if (request.movementType() == MovementType.EXIT) {
-
             stockMovementEnsurer.ensureSufficientStock(product.getStockQuantity(), request.quantity());
             product.setStockQuantity(product.getStockQuantity() - request.quantity());
+
         } else {
             throw new BusinessRuleException("Tipo de movimentação de estoque não suportado: " + request.movementType());
         }

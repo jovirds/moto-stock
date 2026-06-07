@@ -47,7 +47,7 @@ public class ProductService {
     }
 
     public ProductResponse listProductById(Long id) {
-        Product product = productEnsurer.ensureProductExists(id);
+        Product product = productEnsurer.ensureActiveProductExists(id);
         return productMapper.toResponse(product);
     }
 
@@ -58,26 +58,31 @@ public class ProductService {
 
     public Page<ProductResponse> listProductsByCategory(Long categoryId, Pageable pageable) {
         productEnsurer.ensureCategoryExists(categoryId);
-        return productRepository.findByCategoryId(categoryId, pageable)
+
+        return productRepository.findByCategoryIdAndIsActiveTrue(categoryId, pageable)
                 .map(productMapper::toResponse);
     }
 
     public ProductResponse findProductBySku(String sku) {
-        Product product = productEnsurer.ensureProductExistsBySku(sku);
+        Product product = productEnsurer.ensureActiveProductExistsBySku(sku);
         return productMapper.toResponse(product);
     }
 
     public ProductResponse findProductByBarcode(String barcode) {
-        Product product = productEnsurer.ensureProductExistsByBarcode(barcode);
+        Product product = productEnsurer.ensureActiveProductExistsByBarcode(barcode);
         return productMapper.toResponse(product);
     }
+
 
     // UPDATE
     @Transactional
     public ProductResponse updateProduct(Long id, ProductRequest productRequest) {
-        Product existingProduct = productEnsurer.ensureProductExists(id);
+        Product existingProduct = productEnsurer.ensureActiveProductExists(id);
 
-        productEnsurer.ensureStockQuantityWasNotChanged(existingProduct.getStockQuantity(), productRequest.stockQuantity());
+        productEnsurer.ensureStockQuantityWasNotChanged(
+                existingProduct.getStockQuantity(),
+                productRequest.stockQuantity()
+        );
 
         productEnsurer.ensureSkuAvailableForUpdate(productRequest.SKU(), existingProduct.getSku());
         productEnsurer.ensureBarcodeAvailableForUpdate(productRequest.barcode(), existingProduct.getBarcode());
@@ -94,8 +99,7 @@ public class ProductService {
     // DELETE
     @Transactional
     public void deleteProduct(Long id) {
-        Product existingProduct = productEnsurer.ensureProductExists(id);
-        productEnsurer.ensureProductIsActive(existingProduct);
+        Product existingProduct = productEnsurer.ensureActiveProductExists(id);
 
         existingProduct.setIsActive(false);
         productRepository.save(existingProduct);

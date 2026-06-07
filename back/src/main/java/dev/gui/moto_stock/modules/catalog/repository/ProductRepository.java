@@ -14,17 +14,24 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Optional<Product> findBySku(String sku);
 
-    default Product getBySku(String sku){
-        return findBySku(sku).orElseThrow(() -> new RuntimeException("Produto não encontrado com SKU: " + sku));
+    Optional<Product> findBySkuAndIsActiveTrue(String sku);
+
+    default Product getBySku(String sku) {
+        return findBySku(sku)
+                .orElseThrow(() -> new RuntimeException("Produto não encontrado com SKU: " + sku));
     }
 
     Optional<Product> findByBarcode(String barcode);
 
+    Optional<Product> findByBarcodeAndIsActiveTrue(String barcode);
+
+    Optional<Product> findByIdAndIsActiveTrue(Long id);
+
     Page<Product> findAllByIsActiveTrue(Pageable pageable);
 
-    Page<Product> findByCategoryId(Long categoryId, Pageable pageable);
+    Page<Product> findByCategoryIdAndIsActiveTrue(Long categoryId, Pageable pageable);
 
-    Page<Product> findBySupplierId(Long supplierId, Pageable pageable);
+    Page<Product> findBySupplierIdAndIsActiveTrue(Long supplierId, Pageable pageable);
 
     boolean existsByCategoryId(Long categoryId);
 

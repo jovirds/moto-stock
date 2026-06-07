@@ -28,7 +28,6 @@ export function Register() {
         name: String(formData.get("name") || ""),
         email,
         password,
-        role: "EMPLOYEE",
       });
 
       await login({ email, password });

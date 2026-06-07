@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.user.service;
 
+import dev.gui.moto_stock.modules.user.dto.request.RegisterRequest;
 import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
 import dev.gui.moto_stock.modules.user.ensurer.UserEnsurer;
@@ -41,7 +42,7 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse registerUser(UserRequest request) {
+    public UserResponse registerUser(RegisterRequest request) {
         UserRequest registerRequest = new UserRequest(
                 request.name(),
                 request.email(),

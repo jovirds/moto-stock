@@ -1,11 +1,9 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { getStoredToken } from "@/services/authService";
+import { Navigate, Outlet } from "react-router-dom";
+import { isAuthenticated } from "@/lib/auth";
 
 export function ProtectedRoute() {
-  const location = useLocation();
-
-  if (!getStoredToken()) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+  if (!isAuthenticated()) {
+    return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;

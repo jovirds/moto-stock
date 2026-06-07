@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +30,12 @@ import {
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { listCategories } from "@/services/category";
-import { createProduct, listProducts } from "@/services/productService";
+import {
+  createProduct,
+  deleteProduct,
+  listProducts,
+  updateProduct,
+} from "@/services/productService";
 import { listSuppliers } from "@/services/supplier";
 import type { CategoryResponse } from "@/types/category";
 import type { ProductRequest, ProductResponse } from "@/types/product";
@@ -39,6 +44,8 @@ import type { SupplierResponse } from "@/types/supplier";
 export function Products() {
   const [open, setOpen] = useState(false);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [editingProduct, setEditingProduct] =
+    useState<ProductResponse | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierResponse[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -94,6 +101,34 @@ export function Products() {
     );
   }, [products, search]);
 
+  function resetForm() {
+    setEditingProduct(null);
+    setCategoryId("");
+    setSupplierId("");
+  }
+
+  function openCreateDialog() {
+    resetForm();
+    setErrorMessage(null);
+    setOpen(true);
+  }
+
+  function openEditDialog(product: ProductResponse) {
+    setEditingProduct(product);
+    setCategoryId(String(product.categoryId));
+    setSupplierId(String(product.supplierId));
+    setErrorMessage(null);
+    setOpen(true);
+  }
+
+  function handleOpenChange(value: boolean) {
+    setOpen(value);
+
+    if (!value) {
+      resetForm();
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -108,9 +143,10 @@ export function Products() {
       SKU: String(formData.get("SKU") || ""),
       costPrice: Number(formData.get("costPrice") || 0),
       salePrice: Number(formData.get("salePrice") || 0),
-      stockQuantity: Number(formData.get("stockQuantity") || 0),
+      stockQuantity:
+        editingProduct?.stockQuantity ?? Number(formData.get("stockQuantity") || 0),
       minStock: Number(formData.get("minStock") || 0),
-      isActive: true,
+      isActive: editingProduct?.isActive ?? true,
       categoryId: Number(categoryId),
       supplierId: Number(supplierId),
     };
@@ -118,16 +154,37 @@ export function Products() {
     try {
       setSaving(true);
       setErrorMessage(null);
-      await createProduct(payload);
+
+      if (editingProduct) {
+        await updateProduct(editingProduct.id, payload);
+      } else {
+        await createProduct(payload);
+      }
+
       await loadProducts();
       form.reset();
-      setCategoryId("");
-      setSupplierId("");
+      resetForm();
       setOpen(false);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete(product: ProductResponse) {
+    const shouldDelete = window.confirm(`Excluir produto "${product.name}"?`);
+
+    if (!shouldDelete) {
+      return;
+    }
+
+    try {
+      setErrorMessage(null);
+      await deleteProduct(product.id);
+      await loadProducts();
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
     }
   }
 
@@ -141,9 +198,12 @@ export function Products() {
           </p>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
-            <Button className="bg-orange-500 hover:bg-orange-600 gap-2">
+            <Button
+              className="bg-orange-500 hover:bg-orange-600 gap-2 cursor-pointer"
+              onClick={openCreateDialog}
+            >
               <Plus className="h-4 w-4" />
               Novo Produto
             </Button>
@@ -152,25 +212,29 @@ export function Products() {
           <DialogContent className="sm:max-w-[600px] bg-card border-border p-0 overflow-hidden">
             <DialogHeader className="p-6 pb-2">
               <DialogTitle className="text-xl font-semibold text-foreground">
-                Novo Produto
+                {editingProduct ? "Editar Produto" : "Novo Produto"}
               </DialogTitle>
             </DialogHeader>
 
             <Separator className="bg-border/50" />
 
-            <form className="p-6 space-y-5" onSubmit={handleSubmit}>
+            <form
+              key={editingProduct?.id ?? "new-product"}
+              className="p-6 space-y-5"
+              onSubmit={handleSubmit}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-xs font-medium text-muted-foreground">
                     Nome *
                   </Label>
-                  <Input id="name" name="name" placeholder="Ex: Pneu Michelin 120/70" className="h-9 border-border" required />
+                  <Input id="name" name="name" placeholder="Ex: Pneu Michelin 120/70" className="h-9 border-border" defaultValue={editingProduct?.name ?? ""} required />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="SKU" className="text-xs font-medium text-muted-foreground">
                     SKU *
                   </Label>
-                  <Input id="SKU" name="SKU" placeholder="Ex: PN-MICH-001" className="h-9 border-border" required />
+                  <Input id="SKU" name="SKU" placeholder="Ex: PN-MICH-001" className="h-9 border-border" defaultValue={editingProduct?.SKU ?? ""} required />
                 </div>
               </div>
 
@@ -178,7 +242,7 @@ export function Products() {
                 <Label htmlFor="description" className="text-xs font-medium text-muted-foreground">
                   Descrição *
                 </Label>
-                <Textarea id="description" name="description" placeholder="Detalhes técnicos da peça..." className="border-border resize-none" rows={3} required />
+                <Textarea id="description" name="description" placeholder="Detalhes técnicos da peça..." className="border-border resize-none" rows={3} defaultValue={editingProduct?.description ?? ""} required />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -186,13 +250,13 @@ export function Products() {
                   <Label htmlFor="brand" className="text-xs font-medium text-muted-foreground">
                     Marca *
                   </Label>
-                  <Input id="brand" name="brand" placeholder="Ex: Michelin" className="h-9 border-border" required />
+                  <Input id="brand" name="brand" placeholder="Ex: Michelin" className="h-9 border-border" defaultValue={editingProduct?.brand ?? ""} required />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="compatibleModel" className="text-xs font-medium text-muted-foreground">
                     Modelo Compatível *
                   </Label>
-                  <Input id="compatibleModel" name="compatibleModel" placeholder="Ex: CB 500F, Fazer 250" className="h-9 border-border" required />
+                  <Input id="compatibleModel" name="compatibleModel" placeholder="Ex: CB 500F, Fazer 250" className="h-9 border-border" defaultValue={editingProduct?.compatibleModel ?? ""} required />
                 </div>
               </div>
 
@@ -201,7 +265,7 @@ export function Products() {
                   <Label htmlFor="barcode" className="text-xs font-medium text-muted-foreground">
                     Código de Barras *
                   </Label>
-                  <Input id="barcode" name="barcode" placeholder="EAN-13" className="h-9 border-border" required />
+                  <Input id="barcode" name="barcode" placeholder="EAN-13" className="h-9 border-border" defaultValue={editingProduct?.barcode ?? ""} required />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-muted-foreground">
@@ -227,13 +291,13 @@ export function Products() {
                   <Label htmlFor="costPrice" className="text-xs font-medium text-muted-foreground">
                     Preço Custo *
                   </Label>
-                  <Input id="costPrice" name="costPrice" type="number" defaultValue={0} min={0} step="0.01" className="h-9 border-border" required />
+                  <Input id="costPrice" name="costPrice" type="number" defaultValue={editingProduct?.costPrice ?? 0.01} min={0.01} step="0.01" className="h-9 border-border" required />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="salePrice" className="text-xs font-medium text-muted-foreground">
                     Preço Venda *
                   </Label>
-                  <Input id="salePrice" name="salePrice" type="number" defaultValue={0} min={0} step="0.01" className="h-9 border-border" required />
+                  <Input id="salePrice" name="salePrice" type="number" defaultValue={editingProduct?.salePrice ?? 0.01} min={0.01} step="0.01" className="h-9 border-border" required />
                 </div>
               </div>
 
@@ -242,13 +306,13 @@ export function Products() {
                   <Label htmlFor="stockQuantity" className="text-xs font-medium text-muted-foreground">
                     Qtd Estoque *
                   </Label>
-                  <Input id="stockQuantity" name="stockQuantity" type="number" defaultValue={0} min={0} className="h-9 border-border" required />
+                  <Input id="stockQuantity" name="stockQuantity" type="number" defaultValue={editingProduct?.stockQuantity ?? 0} min={0} className="h-9 border-border" disabled={Boolean(editingProduct)} required />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="minStock" className="text-xs font-medium text-muted-foreground">
                     Estoque Mínimo *
                   </Label>
-                  <Input id="minStock" name="minStock" type="number" defaultValue={5} min={0} className="h-9 border-border" required />
+                  <Input id="minStock" name="minStock" type="number" defaultValue={editingProduct?.minStock ?? 5} min={0} className="h-9 border-border" required />
                 </div>
               </div>
 
@@ -270,8 +334,12 @@ export function Products() {
                 </Select>
               </div>
 
-              <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 mt-6" disabled={saving || !categoryId || !supplierId}>
-                {saving ? "Salvando..." : "Salvar"}
+              <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 mt-6 cursor-pointer" disabled={saving || !categoryId || !supplierId}>
+                {saving
+                  ? "Salvando..."
+                  : editingProduct
+                    ? "Salvar alterações"
+                    : "Cadastrar produto"}
               </Button>
             </form>
           </DialogContent>
@@ -298,23 +366,26 @@ export function Products() {
         <Table>
           <TableHeader>
             <TableRow className="border-border/50 hover:bg-transparent">
-              <TableHead>SKU</TableHead>
-              <TableHead>Nome</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Preço Venda</TableHead>
-              <TableHead>Estoque</TableHead>
+              <TableHead className="font-bold">SKU</TableHead>
+              <TableHead className="font-bold">Nome</TableHead>
+              <TableHead className="font-bold">Categoria</TableHead>
+              <TableHead className="font-bold">Preço Venda</TableHead>
+              <TableHead className="font-bold">Estoque</TableHead>
+              <TableHead className="w-28 text-right font-bold">
+                Ações
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={5} className="h-64 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="h-64 text-center text-muted-foreground">
                   Carregando produtos...
                 </TableCell>
               </TableRow>
             ) : filteredProducts.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={5} className="h-64 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="h-64 text-center text-muted-foreground">
                   Nenhum produto encontrado
                 </TableCell>
               </TableRow>
@@ -331,6 +402,29 @@ export function Products() {
                     })}
                   </TableCell>
                   <TableCell>{product.stockQuantity}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                        className="cursor-pointer"
+                        onClick={() => openEditDialog(product)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+
+                      <Button
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                        className="cursor-pointer"
+                        onClick={() => handleDelete(product)}
+                      >
+                        <Trash2 className="h-4 w-4 text-red-400" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))
             )}

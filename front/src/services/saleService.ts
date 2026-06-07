@@ -26,8 +26,6 @@ export async function createSale(payload: SaleRequest): Promise<SaleResponse> {
   return data;
 }
 
-export async function cancelSale(id: number, userId: number): Promise<void> {
-  await api.patch(`/sales/${id}/cancel`, null, {
-    params: { userId },
-  });
+export async function cancelSale(id: number): Promise<void> {
+  await api.patch(`/sales/${id}/cancel`);
 }

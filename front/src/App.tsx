@@ -12,28 +12,41 @@ import { Sales } from "@/pages/Sales";
 import { Stock } from "@/pages/Stock";
 import { Suppliers } from "@/pages/Suppliers";
 
+const publicRoutes = [
+  { path: "/login", element: <Login /> },
+  { path: "/register", element: <Register /> },
+];
+
+const protectedRoutes = [
+  { path: "/dashboard", element: <Dashboard /> },
+  { path: "/products", element: <Products /> },
+  { path: "/categories", element: <Categories /> },
+  { path: "/stock", element: <Stock /> },
+  { path: "/suppliers", element: <Suppliers /> },
+  { path: "/customers", element: <Customers /> },
+  { path: "/sales", element: <Sales /> },
+  { path: "/reports", element: <Reports /> },
+];
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+
+        {publicRoutes.map((route) => (
+          <Route key={route.path} path={route.path} element={route.element} />
+        ))}
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/categories" element={<Categories />} />
-            <Route path="/stock" element={<Stock />} />
-            <Route path="/customers" element={<Customers />} />
-            <Route path="/suppliers" element={<Suppliers />} />
-            <Route path="/sales" element={<Sales />} />
-            <Route path="/reports" element={<Reports />} />
+            {protectedRoutes.map((route) => (
+              <Route key={route.path} path={route.path} element={route.element} />
+            ))}
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
   );

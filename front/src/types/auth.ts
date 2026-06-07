@@ -1,6 +1,7 @@
 
 export type AppRole = "ADMIN" | "EMPLOYEE" | "MANAGER";
 
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -11,6 +12,12 @@ export interface UserRequest {
   email: string;
   password: string;
   role: AppRole;
+}
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
 }
 
 export interface UserResponse {

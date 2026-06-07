@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Column<T> = {
   key: string;
@@ -24,22 +25,29 @@ export function DataList<T>({
   loadingMessage,
 }: DataListProps<T>) {
   return (
-    <div className="rounded-md border border-border bg-card">
-      <div className="grid border-b border-border px-4 py-3 text-sm font-medium" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+    <div className="overflow-hidden rounded-md border border-border bg-card">
+      <div
+        className="grid border-b border-border bg-secondary/40 px-4 py-3 text-sm font-medium text-muted-foreground"
+        style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
+      >
         {columns.map((column) => (
           <span key={column.key}>{column.header}</span>
         ))}
       </div>
 
       {loading ? (
-        <div className="px-4 py-10 text-center text-muted-foreground">{loadingMessage}</div>
+        <div className="space-y-2 p-4" aria-label={loadingMessage}>
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-10 w-full" />
+          ))}
+        </div>
       ) : data.length === 0 ? (
         <div className="px-4 py-10 text-center text-muted-foreground">{emptyMessage}</div>
       ) : (
         data.map((item) => (
           <div
             key={getKey(item)}
-            className="grid border-b border-border/50 px-4 py-3 text-sm last:border-0"
+            className="grid border-b border-border/50 px-4 py-3 text-sm transition-colors last:border-0 hover:bg-accent/40"
             style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
           >
             {columns.map((column) => (

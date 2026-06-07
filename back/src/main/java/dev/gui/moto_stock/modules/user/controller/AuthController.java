@@ -2,6 +2,7 @@ package dev.gui.moto_stock.modules.user.controller;
 
 import dev.gui.moto_stock.core.security.JwtTokenProvider;
 import dev.gui.moto_stock.modules.user.dto.request.LoginRequest;
+import dev.gui.moto_stock.modules.user.dto.request.RegisterRequest;
 import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.LoginResponse;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
@@ -28,7 +29,7 @@ public class AuthController {
     private final UserService userService;
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody UserRequest request) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         UserResponse createdUser = userService.registerUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
     }

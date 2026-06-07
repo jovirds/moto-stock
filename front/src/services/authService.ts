@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { clearToken, getToken, setToken, TOKEN_STORAGE_KEY } from "@/lib/auth-storage";
-import type { LoginRequest, LoginResponse, UserRequest, UserResponse } from "@/types/auth";
+import type { LoginRequest, LoginResponse, RegisterRequest, UserResponse } from "@/types/auth";
 
 export { TOKEN_STORAGE_KEY };
 
@@ -10,7 +10,7 @@ export async function login(payload: LoginRequest): Promise<LoginResponse> {
   return data;
 }
 
-export async function register(payload: UserRequest): Promise<UserResponse> {
+export async function register(payload: RegisterRequest): Promise<UserResponse> {
   const { data } = await api.post<UserResponse>("/auth/register", payload);
   return data;
 }

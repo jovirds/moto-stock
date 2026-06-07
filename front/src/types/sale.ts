@@ -6,7 +6,6 @@ export interface SaleItemRequest {
 
 export interface SaleRequest {
   customerId?: number | null;
-  userId: number;
   items: SaleItemRequest[];
 }
 
@@ -16,6 +15,7 @@ export interface SaleResponse {
   customerName: string;
   userId: number;
   totalAmount: number;
+  isActive: boolean;
   createdAt: string;
   items: SaleItemResponse[];
 }

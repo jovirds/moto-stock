@@ -10,6 +10,7 @@ public record SaleResponse(
         String customerName,
         Long userId,
         BigDecimal totalAmount,
+        Boolean isActive,
         LocalDateTime createdAt,
         List<SaleItemResponse> items
 ) {

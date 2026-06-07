@@ -33,7 +33,7 @@ export function getApiErrorMessage(error: unknown, fallback = "Não foi possíve
     case 401:
       return "Sessão expirada. Faça login novamente.";
     case 403:
-      return "Você não tem permissão para acessar este recurso.";
+      return "Este recurso não está disponível para o seu acesso atual.";
     case 404:
       return "Recurso não encontrado.";
     case 500:

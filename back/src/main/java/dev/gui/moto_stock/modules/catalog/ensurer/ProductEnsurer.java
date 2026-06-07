@@ -84,4 +84,19 @@ public class ProductEnsurer {
         return supplierRepository.findById(supplierId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fornecedor não encontrado com o ID: " + supplierId));
     }
+
+    public Product ensureActiveProductExists(Long id) {
+    return productRepository.findByIdAndIsActiveTrue(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Produto ativo não encontrado."));
+    }
+
+    public Product ensureActiveProductExistsBySku(String sku) {
+        return productRepository.findBySkuAndIsActiveTrue(sku)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto ativo não encontrado com SKU: " + sku));
+    }
+
+    public Product ensureActiveProductExistsByBarcode(String barcode) {
+        return productRepository.findByBarcodeAndIsActiveTrue(barcode)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto ativo não encontrado com código de barras: " + barcode));
+    }
 }
