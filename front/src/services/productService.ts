@@ -1,9 +1,17 @@
 import { api } from "./api";
-import type { PageResponse, ProductRequest, ProductResponse } from "@/types/product";
+import type {
+  PageResponse,
+  ProductRequest,
+  ProductResponse,
+} from "@/types/product";
 
-export async function listProducts(page = 0, size = 10): Promise<PageResponse<ProductResponse>> {
+export async function listProducts(
+  page = 0,
+  size = 10,
+  search = "",
+): Promise<PageResponse<ProductResponse>> {
   const { data } = await api.get<PageResponse<ProductResponse>>("/products", {
-    params: { page, size },
+    params: { page, size, search },
   });
   return data;
 }
@@ -13,10 +21,16 @@ export async function getProductById(id: number): Promise<ProductResponse> {
   return data;
 }
 
-export async function listLowStockProducts(page = 0, size = 10): Promise<PageResponse<ProductResponse>> {
-  const { data } = await api.get<PageResponse<ProductResponse>>("/products/low-stock", {
-    params: { page, size },
-  });
+export async function listLowStockProducts(
+  page = 0,
+  size = 10,
+): Promise<PageResponse<ProductResponse>> {
+  const { data } = await api.get<PageResponse<ProductResponse>>(
+    "/products/low-stock",
+    {
+      params: { page, size },
+    },
+  );
   return data;
 }
 
@@ -25,18 +39,26 @@ export async function listProductsByCategory(
   page = 0,
   size = 10,
 ): Promise<PageResponse<ProductResponse>> {
-  const { data } = await api.get<PageResponse<ProductResponse>>(`/products/category/${categoryId}`, {
-    params: { page, size },
-  });
+  const { data } = await api.get<PageResponse<ProductResponse>>(
+    `/products/category/${categoryId}`,
+    {
+      params: { page, size },
+    },
+  );
   return data;
 }
 
-export async function createProduct(payload: ProductRequest): Promise<ProductResponse> {
+export async function createProduct(
+  payload: ProductRequest,
+): Promise<ProductResponse> {
   const { data } = await api.post<ProductResponse>("/products", payload);
   return data;
 }
 
-export async function updateProduct(id: number, payload: ProductRequest): Promise<ProductResponse> {
+export async function updateProduct(
+  id: number,
+  payload: ProductRequest,
+): Promise<ProductResponse> {
   const { data } = await api.put<ProductResponse>(`/products/${id}`, payload);
   return data;
 }

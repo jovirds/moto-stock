@@ -4,14 +4,16 @@ import dev.gui.moto_stock.core.security.CustomUserDetails;
 import dev.gui.moto_stock.modules.inventory.dto.request.StockMovementRequest;
 import dev.gui.moto_stock.modules.inventory.dto.response.StockMovementResponse;
 import dev.gui.moto_stock.modules.inventory.service.StockMovementService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/stock-movements")
@@ -36,11 +38,9 @@ public class StockMovementController {
 
     // GET
     @GetMapping
-    public ResponseEntity<List<StockMovementResponse>> listAllMovements() {
-
-        List<StockMovementResponse> responses = stockMovementService.listAllMovements();
-
-        return ResponseEntity.ok(responses);
+    public ResponseEntity<Page<StockMovementResponse>> listAllMovements(
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(stockMovementService.listAllMovements(PaginationConfig.normalize(pageable)));
     }
 
     // GET
@@ -53,11 +53,11 @@ public class StockMovementController {
     }
 
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<StockMovementResponse>> listMovementsByProduct(@PathVariable("productId") Long productId) {
-
-        List<StockMovementResponse> responses = stockMovementService.listMovementsByProduct(productId);
-
-        return ResponseEntity.ok(responses);
+    public ResponseEntity<Page<StockMovementResponse>> listMovementsByProduct(
+            @PathVariable("productId") Long productId,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(stockMovementService.listMovementsByProduct(
+                productId, PaginationConfig.normalize(pageable)));
     }
 
     private Long getAuthenticatedUserId(Authentication authentication) {

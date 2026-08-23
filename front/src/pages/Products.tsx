@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { AsyncAutocomplete } from "@/components/common/AsyncAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,13 +15,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableHeader,
   TableRow,
@@ -29,14 +23,15 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { listCategories } from "@/services/category";
+import { PaginationControls } from "@/components/common/PaginationControls";
+import { listCategories, listCategoriesPage } from "@/services/category";
 import {
   createProduct,
   deleteProduct,
   listProducts,
   updateProduct,
 } from "@/services/productService";
-import { listSuppliers } from "@/services/supplier";
+import { listSuppliers, listSuppliersPage } from "@/services/supplier";
 import type { CategoryResponse } from "@/types/category";
 import type { ProductRequest, ProductResponse } from "@/types/product";
 import type { SupplierResponse } from "@/types/supplier";
@@ -44,8 +39,9 @@ import type { SupplierResponse } from "@/types/supplier";
 export function Products() {
   const [open, setOpen] = useState(false);
   const [products, setProducts] = useState<ProductResponse[]>([]);
-  const [editingProduct, setEditingProduct] =
-    useState<ProductResponse | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(
+    null,
+  );
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierResponse[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -54,10 +50,20 @@ export function Products() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  async function loadProducts() {
-    const page = await listProducts(0, 50);
-    setProducts(page.content);
+  async function loadProducts(nextPage = page, searchTerm = search) {
+    const productPage = await listProducts(nextPage, 20, searchTerm);
+    setProducts(productPage.content);
+    setPage(productPage.page?.number ?? productPage.number ?? nextPage);
+    setTotalPages(productPage.page?.totalPages ?? productPage.totalPages ?? 0);
+    setTotalElements(
+      productPage.page?.totalElements ??
+        productPage.totalElements ??
+        productPage.content.length,
+    );
   }
 
   useEffect(() => {
@@ -66,11 +72,20 @@ export function Products() {
         setLoading(true);
         setErrorMessage(null);
         const [productsPage, categoryList, supplierList] = await Promise.all([
-          listProducts(0, 50),
+          listProducts(0, 20),
           listCategories(),
           listSuppliers(),
         ]);
         setProducts(productsPage.content);
+        setPage(productsPage.page?.number ?? productsPage.number ?? 0);
+        setTotalPages(
+          productsPage.page?.totalPages ?? productsPage.totalPages ?? 0,
+        );
+        setTotalElements(
+          productsPage.page?.totalElements ??
+            productsPage.totalElements ??
+            productsPage.content.length,
+        );
         setCategories(categoryList);
         setSuppliers(supplierList);
       } catch (error) {
@@ -82,6 +97,21 @@ export function Products() {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(async () => {
+      try {
+        setLoading(true);
+        await loadProducts(0, search);
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category.name])),
@@ -144,7 +174,8 @@ export function Products() {
       costPrice: Number(formData.get("costPrice") || 0),
       salePrice: Number(formData.get("salePrice") || 0),
       stockQuantity:
-        editingProduct?.stockQuantity ?? Number(formData.get("stockQuantity") || 0),
+        editingProduct?.stockQuantity ??
+        Number(formData.get("stockQuantity") || 0),
       minStock: Number(formData.get("minStock") || 0),
       isActive: editingProduct?.isActive ?? true,
       categoryId: Number(categoryId),
@@ -225,94 +256,203 @@ export function Products() {
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="name" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="name"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Nome *
                   </Label>
-                  <Input id="name" name="name" placeholder="Ex: Pneu Michelin 120/70" className="h-9 border-border" defaultValue={editingProduct?.name ?? ""} required />
+                  <Input
+                    id="name"
+                    name="name"
+                    placeholder="Ex: Pneu Michelin 120/70"
+                    className="h-9 border-border"
+                    defaultValue={editingProduct?.name ?? ""}
+                    required
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="SKU" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="SKU"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     SKU *
                   </Label>
-                  <Input id="SKU" name="SKU" placeholder="Ex: PN-MICH-001" className="h-9 border-border" defaultValue={editingProduct?.SKU ?? ""} required />
+                  <Input
+                    id="SKU"
+                    name="SKU"
+                    placeholder="Ex: PN-MICH-001"
+                    className="h-9 border-border"
+                    defaultValue={editingProduct?.SKU ?? ""}
+                    required
+                  />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="description" className="text-xs font-medium text-muted-foreground">
+                <Label
+                  htmlFor="description"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   Descrição *
                 </Label>
-                <Textarea id="description" name="description" placeholder="Detalhes técnicos da peça..." className="border-border resize-none" rows={3} defaultValue={editingProduct?.description ?? ""} required />
+                <Textarea
+                  id="description"
+                  name="description"
+                  placeholder="Detalhes técnicos da peça..."
+                  className="border-border resize-none"
+                  rows={3}
+                  defaultValue={editingProduct?.description ?? ""}
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="brand" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="brand"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Marca *
                   </Label>
-                  <Input id="brand" name="brand" placeholder="Ex: Michelin" className="h-9 border-border" defaultValue={editingProduct?.brand ?? ""} required />
+                  <Input
+                    id="brand"
+                    name="brand"
+                    placeholder="Ex: Michelin"
+                    className="h-9 border-border"
+                    defaultValue={editingProduct?.brand ?? ""}
+                    required
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="compatibleModel" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="compatibleModel"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Modelo Compatível *
                   </Label>
-                  <Input id="compatibleModel" name="compatibleModel" placeholder="Ex: CB 500F, Fazer 250" className="h-9 border-border" defaultValue={editingProduct?.compatibleModel ?? ""} required />
+                  <Input
+                    id="compatibleModel"
+                    name="compatibleModel"
+                    placeholder="Ex: CB 500F, Fazer 250"
+                    className="h-9 border-border"
+                    defaultValue={editingProduct?.compatibleModel ?? ""}
+                    required
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="barcode" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="barcode"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Código de Barras *
                   </Label>
-                  <Input id="barcode" name="barcode" placeholder="EAN-13" className="h-9 border-border" defaultValue={editingProduct?.barcode ?? ""} required />
+                  <Input
+                    id="barcode"
+                    name="barcode"
+                    placeholder="EAN-13"
+                    className="h-9 border-border"
+                    defaultValue={editingProduct?.barcode ?? ""}
+                    required
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-muted-foreground">
                     Categoria *
                   </Label>
-                  <Select value={categoryId} onValueChange={setCategoryId} required>
-                    <SelectTrigger className="h-9 border-border text-sm">
-                      <SelectValue placeholder="Selecione..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-popover border-border">
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={String(category.id)}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <AsyncAutocomplete
+                    value={categoryId}
+                    selectedLabel={categoryById.get(Number(categoryId))}
+                    placeholder="Buscar categoria..."
+                    loadOptions={async (search) => {
+                      const page = await listCategoriesPage(0, 20, search);
+                      return page.content.map((category) => ({
+                        value: String(category.id),
+                        label: category.name,
+                      }));
+                    }}
+                    onChange={setCategoryId}
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="costPrice" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="costPrice"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Preço Custo *
                   </Label>
-                  <Input id="costPrice" name="costPrice" type="number" defaultValue={editingProduct?.costPrice ?? 0.01} min={0.01} step="0.01" className="h-9 border-border" required />
+                  <Input
+                    id="costPrice"
+                    name="costPrice"
+                    type="number"
+                    defaultValue={editingProduct?.costPrice ?? 0.01}
+                    min={0.01}
+                    step="0.01"
+                    className="h-9 border-border"
+                    required
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="salePrice" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="salePrice"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Preço Venda *
                   </Label>
-                  <Input id="salePrice" name="salePrice" type="number" defaultValue={editingProduct?.salePrice ?? 0.01} min={0.01} step="0.01" className="h-9 border-border" required />
+                  <Input
+                    id="salePrice"
+                    name="salePrice"
+                    type="number"
+                    defaultValue={editingProduct?.salePrice ?? 0.01}
+                    min={0.01}
+                    step="0.01"
+                    className="h-9 border-border"
+                    required
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="stockQuantity" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="stockQuantity"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Qtd Estoque *
                   </Label>
-                  <Input id="stockQuantity" name="stockQuantity" type="number" defaultValue={editingProduct?.stockQuantity ?? 0} min={0} className="h-9 border-border" disabled={Boolean(editingProduct)} required />
+                  <Input
+                    id="stockQuantity"
+                    name="stockQuantity"
+                    type="number"
+                    defaultValue={editingProduct?.stockQuantity ?? 0}
+                    min={0}
+                    className="h-9 border-border"
+                    disabled={Boolean(editingProduct)}
+                    required
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="minStock" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="minStock"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Estoque Mínimo *
                   </Label>
-                  <Input id="minStock" name="minStock" type="number" defaultValue={editingProduct?.minStock ?? 5} min={0} className="h-9 border-border" required />
+                  <Input
+                    id="minStock"
+                    name="minStock"
+                    type="number"
+                    defaultValue={editingProduct?.minStock ?? 5}
+                    min={0}
+                    className="h-9 border-border"
+                    required
+                  />
                 </div>
               </div>
 
@@ -320,21 +460,28 @@ export function Products() {
                 <Label className="text-xs font-medium text-muted-foreground">
                   Fornecedor *
                 </Label>
-                <Select value={supplierId} onValueChange={setSupplierId} required>
-                  <SelectTrigger className="h-9 border-border text-sm">
-                    <SelectValue placeholder="Selecione..." />
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border-border">
-                    {suppliers.map((supplier) => (
-                      <SelectItem key={supplier.id} value={String(supplier.id)}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <AsyncAutocomplete
+                  value={supplierId}
+                  selectedLabel={
+                    suppliers.find((supplier) => String(supplier.id) === supplierId)?.name
+                  }
+                  placeholder="Buscar fornecedor..."
+                  loadOptions={async (search) => {
+                    const page = await listSuppliersPage(0, 20, search);
+                    return page.content.map((supplier) => ({
+                      value: String(supplier.id),
+                      label: supplier.name,
+                    }));
+                  }}
+                  onChange={setSupplierId}
+                />
               </div>
 
-              <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 mt-6 cursor-pointer" disabled={saving || !categoryId || !supplierId}>
+              <Button
+                type="submit"
+                className="w-full bg-orange-500 hover:bg-orange-600 mt-6 cursor-pointer"
+                disabled={saving || !categoryId || !supplierId}
+              >
                 {saving
                   ? "Salvando..."
                   : editingProduct
@@ -371,21 +518,25 @@ export function Products() {
               <TableHead className="font-bold">Categoria</TableHead>
               <TableHead className="font-bold">Preço Venda</TableHead>
               <TableHead className="font-bold">Estoque</TableHead>
-              <TableHead className="w-28 text-right font-bold">
-                Ações
-              </TableHead>
+              <TableHead className="w-28 text-right font-bold">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={6} className="h-64 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={6}
+                  className="h-64 text-center text-muted-foreground"
+                >
                   Carregando produtos...
                 </TableCell>
               </TableRow>
             ) : filteredProducts.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={6} className="h-64 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={6}
+                  className="h-64 text-center text-muted-foreground"
+                >
                   Nenhum produto encontrado
                 </TableCell>
               </TableRow>
@@ -394,7 +545,9 @@ export function Products() {
                 <TableRow key={product.id} className="border-border/50">
                   <TableCell>{product.SKU}</TableCell>
                   <TableCell>{product.name}</TableCell>
-                  <TableCell>{categoryById.get(product.categoryId) || product.categoryId}</TableCell>
+                  <TableCell>
+                    {categoryById.get(product.categoryId) || product.categoryId}
+                  </TableCell>
                   <TableCell>
                     {product.salePrice.toLocaleString("pt-BR", {
                       style: "currency",
@@ -430,6 +583,13 @@ export function Products() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadProducts}
+        />
       </div>
     </div>
   );

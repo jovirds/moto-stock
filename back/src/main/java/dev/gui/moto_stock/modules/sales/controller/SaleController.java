@@ -4,14 +4,16 @@ import dev.gui.moto_stock.core.security.CustomUserDetails;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleRequest;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
 import dev.gui.moto_stock.modules.sales.service.SaleService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/sales")
@@ -38,28 +40,23 @@ public class SaleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<SaleResponse>> listAllSales() {
-        List<SaleResponse> sales = saleService.listAllSales();
-
-        return ResponseEntity.ok(sales);
+    public ResponseEntity<Page<SaleResponse>> listAllSales(
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(saleService.listAllSales(PaginationConfig.normalize(pageable)));
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<SaleResponse>> listSalesByCustomer(
-            @PathVariable("customerId") Long customerId
-    ) {
-        List<SaleResponse> sales = saleService.listSalesByCustomer(customerId);
-
-        return ResponseEntity.ok(sales);
+    public ResponseEntity<Page<SaleResponse>> listSalesByCustomer(
+            @PathVariable("customerId") Long customerId,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(saleService.listSalesByCustomer(customerId, PaginationConfig.normalize(pageable)));
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<SaleResponse>> listSalesByUser(
-            @PathVariable("userId") Long userId
-    ) {
-        List<SaleResponse> sales = saleService.listSalesByUser(userId);
-
-        return ResponseEntity.ok(sales);
+    public ResponseEntity<Page<SaleResponse>> listSalesByUser(
+            @PathVariable("userId") Long userId,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(saleService.listSalesByUser(userId, PaginationConfig.normalize(pageable)));
     }
 
     @PatchMapping("/{id}/cancel")

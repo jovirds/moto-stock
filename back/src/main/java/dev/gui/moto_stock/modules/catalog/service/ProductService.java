@@ -41,8 +41,8 @@ public class ProductService {
     }
 
     // GET
-    public Page<ProductResponse> listAllProducts(Pageable pageable) {
-        return productRepository.findAllByIsActiveTrue(pageable)
+    public Page<ProductResponse> listAllProducts(String search, Pageable pageable) {
+        return productRepository.findAllBySearch(search.trim(), pageable)
                 .map(productMapper::toResponse);
     }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Trash2, XCircle } from "lucide-react";
+import { AsyncAutocomplete } from "@/components/common/AsyncAutocomplete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,13 +15,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableHeader,
   TableRow,
@@ -29,9 +23,10 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { listCustomers } from "@/services/customer";
+import { PaginationControls } from "@/components/common/PaginationControls";
+import { listCustomers, listCustomersPage } from "@/services/customer";
 import { listProducts } from "@/services/productService";
-import { cancelSale, createSale, listSales } from "@/services/saleService";
+import { cancelSale, createSale, listSalesPage } from "@/services/saleService";
 import type { CustomerResponse } from "@/types/customer";
 import type { ProductResponse } from "@/types/product";
 import type { SaleRequest, SaleResponse } from "@/types/sale";
@@ -66,19 +61,29 @@ export function Sales() {
   const [cancelingId, setCancelingId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  async function loadData() {
+  async function loadData(nextPage = page) {
     try {
       setLoading(true);
       setErrorMessage(null);
 
       const [salesData, customersData, productsData] = await Promise.all([
-        listSales(),
+        listSalesPage(nextPage),
         listCustomers(),
         listProducts(0, 200),
       ]);
 
-      setSales(salesData);
+      setSales(salesData.content);
+      setPage(salesData.page?.number ?? salesData.number ?? nextPage);
+      setTotalPages(salesData.page?.totalPages ?? salesData.totalPages ?? 0);
+      setTotalElements(
+        salesData.page?.totalElements ??
+          salesData.totalElements ??
+          salesData.content.length,
+      );
       setCustomers(customersData);
       setProducts(productsData.content);
     } catch (error) {
@@ -89,7 +94,7 @@ export function Sales() {
   }
 
   useEffect(() => {
-    loadData();
+    loadData(0);
   }, []);
 
   const productsById = useMemo(() => {
@@ -173,7 +178,9 @@ export function Sales() {
     );
 
     if (hasInvalidItem) {
-      setFormError("Selecione um produto e informe uma quantidade maior que zero.");
+      setFormError(
+        "Selecione um produto e informe uma quantidade maior que zero.",
+      );
       return;
     }
 
@@ -252,7 +259,8 @@ export function Sales() {
               <DialogHeader>
                 <DialogTitle>Nova venda</DialogTitle>
                 <DialogDescription>
-                  Selecione o cliente quando houver cadastro e adicione os itens vendidos.
+                  Selecione o cliente quando houver cadastro e adicione os itens
+                  vendidos.
                 </DialogDescription>
               </DialogHeader>
 
@@ -264,22 +272,29 @@ export function Sales() {
 
               <div className="space-y-2">
                 <Label>Cliente</Label>
-                <Select
-                  value={selectedCustomerId}
-                  onValueChange={setSelectedCustomerId}
+                <AsyncAutocomplete
+                  value={selectedCustomerId === "none" ? "" : selectedCustomerId}
+                  selectedLabel={
+                    customers.find((customer) => String(customer.id) === selectedCustomerId)?.name
+                  }
+                  placeholder="Buscar cliente..."
+                  loadOptions={async (search) => {
+                    const page = await listCustomersPage(0, 20, search);
+                    return page.content.map((customer) => ({
+                      value: String(customer.id),
+                      label: customer.name,
+                    }));
+                  }}
+                  onChange={(value) => setSelectedCustomerId(value || "none")}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedCustomerId("none")}
                 >
-                  <SelectTrigger className="h-9 w-full border-border">
-                    <SelectValue placeholder="Selecione um cliente" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Venda avulsa</SelectItem>
-                    {customers.map((customer) => (
-                      <SelectItem key={customer.id} value={String(customer.id)}>
-                        {customer.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  Venda avulsa
+                </Button>
               </div>
 
               <div className="space-y-3">
@@ -306,28 +321,20 @@ export function Sales() {
                       >
                         <div className="space-y-2">
                           <Label>Produto</Label>
-                          <Select
-                            value={item.productId || undefined}
-                            onValueChange={(value) =>
-                              updateItem(index, { productId: value })
-                            }
-                          >
-                            <SelectTrigger className="h-9 w-full border-border">
-                              <SelectValue placeholder="Selecione o produto" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {products.map((product) => (
-                                <SelectItem
-                                  key={product.id}
-                                  value={String(product.id)}
-                                >
-                                  {product.name} - estoque {product.stockQuantity}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <AsyncAutocomplete
+                            value={item.productId}
+                            selectedLabel={selectedProduct?.name}
+                            placeholder="Buscar produto..."
+                            loadOptions={async (search) => {
+                              const page = await listProducts(0, 20, search);
+                              return page.content.map((product) => ({
+                                value: String(product.id),
+                                label: `${product.name} - Estoque ${product.stockQuantity}`,
+                              }));
+                            }}
+                            onChange={(value) => updateItem(index, { productId: value })}
+                          />
                         </div>
-
                         <div className="space-y-2">
                           <Label>Quantidade</Label>
                           <Input
@@ -373,7 +380,11 @@ export function Sales() {
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialogOpen(false)}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={saving}>
@@ -411,7 +422,9 @@ export function Sales() {
               <TableHead className="font-bold">Total</TableHead>
               <TableHead className="font-bold">Data</TableHead>
               <TableHead className="font-bold">Itens</TableHead>
-              <TableHead className="w-[120px] text-right font-bold">Ações</TableHead>
+              <TableHead className="w-[120px] text-right font-bold">
+                Ações
+              </TableHead>
             </TableRow>
           </TableHeader>
 
@@ -442,7 +455,9 @@ export function Sales() {
                   <TableCell>{sale.customerName || "Venda Avulsa"}</TableCell>
 
                   <TableCell>
-                    <Badge variant={sale.isActive ? "secondary" : "destructive"}>
+                    <Badge
+                      variant={sale.isActive ? "secondary" : "destructive"}
+                    >
                       {sale.isActive ? "Ativa" : "Cancelada"}
                     </Badge>
                   </TableCell>
@@ -471,6 +486,13 @@ export function Sales() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadData}
+        />
       </div>
     </div>
   );

@@ -21,10 +21,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import {
   createCustomer,
   deleteCustomer,
-  listCustomers,
+  listCustomersPage,
   updateCustomer,
 } from "@/services/customer";
 import type { CustomerRequest, CustomerResponse } from "@/types/customer";
@@ -46,10 +47,18 @@ export function Customers() {
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  async function loadCustomers() {
-    const data = await listCustomers();
-    setCustomers(data);
+  async function loadCustomers(nextPage = page, searchTerm = search) {
+    const data = await listCustomersPage(nextPage, 20, searchTerm);
+    setCustomers(data.content);
+    setPage(data.page?.number ?? data.number ?? nextPage);
+    setTotalPages(data.page?.totalPages ?? data.totalPages ?? 0);
+    setTotalElements(
+      data.page?.totalElements ?? data.totalElements ?? data.content.length,
+    );
   }
 
   useEffect(() => {
@@ -58,7 +67,7 @@ export function Customers() {
         setLoading(true);
         setErrorMessage(null);
 
-        await loadCustomers();
+        await loadCustomers(0);
       } catch (error) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
@@ -68,6 +77,21 @@ export function Customers() {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(async () => {
+      try {
+        setLoading(true);
+        await loadCustomers(0, search);
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const filteredCustomers = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -204,7 +228,9 @@ export function Customers() {
                     placeholder="Ex: Maria Oliveira"
                     className="h-9 border-border"
                     value={formData.name}
-                    onChange={(event) => updateField("name", event.target.value)}
+                    onChange={(event) =>
+                      updateField("name", event.target.value)
+                    }
                     required
                   />
                 </div>
@@ -241,7 +267,9 @@ export function Customers() {
                     placeholder="cliente@email.com"
                     className="h-9 border-border"
                     value={formData.email}
-                    onChange={(event) => updateField("email", event.target.value)}
+                    onChange={(event) =>
+                      updateField("email", event.target.value)
+                    }
                     required
                   />
                 </div>
@@ -258,7 +286,9 @@ export function Customers() {
                     placeholder="Ex: (85) 99999-9999"
                     className="h-9 border-border"
                     value={formData.phone}
-                    onChange={(event) => updateField("phone", event.target.value)}
+                    onChange={(event) =>
+                      updateField("phone", event.target.value)
+                    }
                     required
                   />
                 </div>
@@ -305,9 +335,7 @@ export function Customers() {
               <TableHead className="font-bold">E-mail</TableHead>
               <TableHead className="font-bold">Telefone</TableHead>
               <TableHead className="font-bold">Criado em</TableHead>
-              <TableHead className="w-28 text-right font-bold">
-                Ações
-              </TableHead>
+              <TableHead className="w-28 text-right font-bold">Ações</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -368,6 +396,13 @@ export function Customers() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadCustomers}
+        />
       </div>
     </div>
   );

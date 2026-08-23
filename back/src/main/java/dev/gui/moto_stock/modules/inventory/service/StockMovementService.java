@@ -11,10 +11,11 @@ import dev.gui.moto_stock.modules.inventory.entity.enums.MovementType;
 import dev.gui.moto_stock.modules.inventory.mapper.StockMovementMapper;
 import dev.gui.moto_stock.modules.inventory.repository.StockMovementRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +42,7 @@ public class StockMovementService {
             throw new BusinessRuleException("Usuário responsável pela movimentação é obrigatório.");
         }
 
-        Product product = stockMovementEnsurer.ensureProductExists(request.productId());
+        Product product = stockMovementEnsurer.ensureProductExistsForUpdate(request.productId());
 
         if (request.movementType() == MovementType.ENTRY) {
         product.setStockQuantity(product.getStockQuantity() + request.quantity());
@@ -64,11 +65,9 @@ public class StockMovementService {
     }
 
     // GET
-    public List<StockMovementResponse> listAllMovements() {
-        return stockMovementRepository.findAll()
-                .stream()
-                .map(stockMovementMapper::toResponse)
-                .toList();
+    @Transactional(readOnly = true)
+    public Page<StockMovementResponse> listAllMovements(Pageable pageable) {
+        return stockMovementRepository.findAll(pageable).map(stockMovementMapper::toResponse);
     }
 
     public StockMovementResponse findMovementById(Long id) {
@@ -78,13 +77,11 @@ public class StockMovementService {
         return stockMovementMapper.toResponse(stockMovement);
     }
 
-    public List<StockMovementResponse> listMovementsByProduct(Long productId) {
+    @Transactional(readOnly = true)
+    public Page<StockMovementResponse> listMovementsByProduct(Long productId, Pageable pageable) {
 
         stockMovementEnsurer.ensureProductExists(productId);
 
-        return stockMovementRepository.findByProductId(productId)
-                .stream()
-                .map(stockMovementMapper::toResponse)
-                .toList();
+        return stockMovementRepository.findByProductId(productId, pageable).map(stockMovementMapper::toResponse);
     }
 }

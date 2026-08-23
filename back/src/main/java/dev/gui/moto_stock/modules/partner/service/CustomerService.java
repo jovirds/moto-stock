@@ -7,10 +7,10 @@ import dev.gui.moto_stock.modules.partner.entity.Customer;
 import dev.gui.moto_stock.modules.partner.mapper.CustomerMapper;
 import dev.gui.moto_stock.modules.partner.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -36,11 +36,8 @@ public class CustomerService {
     }
 
     // GET
-    public List<CustomerResponse> listAllCustomers() {
-        return customerRepository.findAll()
-                .stream()
-                .map(customerMapper::toResponse)
-                .toList();
+    public Page<CustomerResponse> listAllCustomers(String search, Pageable pageable) {
+        return customerRepository.findAllBySearch(search.trim(), pageable).map(customerMapper::toResponse);
     }
 
     public CustomerResponse listCustomerById(Long id) {

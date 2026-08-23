@@ -3,13 +3,15 @@ package dev.gui.moto_stock.modules.user.controller;
 import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
 import dev.gui.moto_stock.modules.user.service.UserService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
@@ -35,11 +37,9 @@ public class UserController {
     }
 
     @GetMapping
-    public ResponseEntity<List<UserResponse>> listAllUsers() {
-
-        List<UserResponse> responses = userService.listAll();
-
-        return ResponseEntity.ok(responses);
+    public ResponseEntity<Page<UserResponse>> listAllUsers(
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(userService.listAll(PaginationConfig.normalize(pageable)));
     }
 
 }

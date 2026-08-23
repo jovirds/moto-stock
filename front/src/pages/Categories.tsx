@@ -22,10 +22,11 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import {
   createCategory,
   deleteCategory,
-  listCategories,
+  listCategoriesPage,
   updateCategory,
 } from "@/services/category";
 import type { CategoryRequest, CategoryResponse } from "@/types/category";
@@ -45,10 +46,18 @@ export function Categories() {
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  async function loadCategories() {
-    const data = await listCategories();
-    setCategories(data);
+  async function loadCategories(nextPage = page, searchTerm = search) {
+    const data = await listCategoriesPage(nextPage, 20, searchTerm);
+    setCategories(data.content);
+    setPage(data.page?.number ?? data.number ?? nextPage);
+    setTotalPages(data.page?.totalPages ?? data.totalPages ?? 0);
+    setTotalElements(
+      data.page?.totalElements ?? data.totalElements ?? data.content.length,
+    );
   }
 
   useEffect(() => {
@@ -56,7 +65,7 @@ export function Categories() {
       try {
         setLoading(true);
         setErrorMessage(null);
-        await loadCategories();
+        await loadCategories(0);
       } catch (error) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
@@ -66,6 +75,21 @@ export function Categories() {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(async () => {
+      try {
+        setLoading(true);
+        await loadCategories(0, search);
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const filteredCategories = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -141,7 +165,9 @@ export function Categories() {
   }
 
   async function handleDelete(category: CategoryResponse) {
-    const shouldDelete = window.confirm(`Excluir categoria "${category.name}"?`);
+    const shouldDelete = window.confirm(
+      `Excluir categoria "${category.name}"?`,
+    );
 
     if (!shouldDelete) {
       return;
@@ -263,9 +289,7 @@ export function Categories() {
               <TableHead className="font-bold">Nome</TableHead>
               <TableHead className="font-bold">Descrição</TableHead>
               <TableHead className="font-bold">Criada em</TableHead>
-              <TableHead className="w-28 text-right font-bold">
-                Ações
-              </TableHead>
+              <TableHead className="w-28 text-right font-bold">Ações</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -324,6 +348,13 @@ export function Categories() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadCategories}
+        />
       </div>
     </div>
   );

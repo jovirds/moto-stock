@@ -3,6 +3,7 @@ package dev.gui.moto_stock.modules.catalog.controller;
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.service.ProductService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,8 +30,9 @@ public class ProductController {
     // GET
     @GetMapping
     public ResponseEntity<Page<ProductResponse>> listAllProducts(
+            @RequestParam(defaultValue = "") String search,
             @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(productService.listAllProducts(pageable));
+        return ResponseEntity.ok(productService.listAllProducts(search, PaginationConfig.normalize(pageable)));
     }
 
     @GetMapping("/{id}")

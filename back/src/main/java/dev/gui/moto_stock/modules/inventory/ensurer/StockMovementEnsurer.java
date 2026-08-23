@@ -33,4 +33,9 @@ public class StockMovementEnsurer {
         return productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado com o ID: " + productId));
     }
+
+    public Product ensureProductExistsForUpdate(Long productId) {
+        return productRepository.findByIdForUpdate(productId)
+            .orElseThrow(() -> new BusinessRuleException("Produto não encontrado"));
+    }
 }

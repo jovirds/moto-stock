@@ -9,11 +9,11 @@ import dev.gui.moto_stock.modules.user.entity.enums.AppRole;
 import dev.gui.moto_stock.modules.user.mapper.UserMapper;
 import dev.gui.moto_stock.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -53,11 +53,8 @@ public class UserService {
         return createUser(registerRequest);
     }
 
-    public List<UserResponse> listAll() {
-        return userRepository.findAll()
-                .stream()
-                .map(userMapper::toResponse)
-                .toList();
+    public Page<UserResponse> listAll(Pageable pageable) {
+        return userRepository.findAll(pageable).map(userMapper::toResponse);
     }
 
     public UserResponse findById(Long id) {

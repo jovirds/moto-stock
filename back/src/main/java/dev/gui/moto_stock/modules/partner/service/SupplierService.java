@@ -7,10 +7,10 @@ import dev.gui.moto_stock.modules.partner.entity.Supplier;
 import dev.gui.moto_stock.modules.partner.mapper.SupplierMapper;
 import dev.gui.moto_stock.modules.partner.repository.SupplierRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -34,11 +34,8 @@ public class SupplierService {
     }
 
     // GET
-    public List<SupplierResponse> listAllSuppliers() {
-        return supplierRepository.findAll()
-                .stream()
-                .map(supplierMapper::toResponse)
-                .toList();
+    public Page<SupplierResponse> listAllSuppliers(String search, Pageable pageable) {
+        return supplierRepository.findAllBySearch(search.trim(), pageable).map(supplierMapper::toResponse);
     }
 
     public SupplierResponse listSupplierById(Long supplierId) {

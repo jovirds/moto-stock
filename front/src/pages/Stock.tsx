@@ -7,6 +7,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { AsyncAutocomplete } from "@/components/common/AsyncAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -36,10 +37,11 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import { listProducts } from "@/services/productService";
 import {
   createStockMovement,
-  listStockMovements,
+  listStockMovementsPage,
 } from "@/services/stockMovementService";
 import type { ProductResponse } from "@/types/product";
 import type {
@@ -57,9 +59,15 @@ export function Stock() {
   const [productId, setProductId] = useState("");
   const [movementType, setMovementType] = useState<MovementType>("ENTRY");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   const totalStockUnits = useMemo(() => {
-    return products.reduce((total, product) => total + product.stockQuantity, 0);
+    return products.reduce(
+      (total, product) => total + product.stockQuantity,
+      0,
+    );
   }, [products]);
 
   const lowStockCount = useMemo(() => {
@@ -93,13 +101,22 @@ export function Stock() {
     );
   }, [movements, search]);
 
-  async function loadStockData() {
+  async function loadStockData(nextPage = page) {
     const [movementData, productPage] = await Promise.all([
-      listStockMovements(),
+      listStockMovementsPage(nextPage),
       listProducts(0, 100),
     ]);
 
-    setMovements(movementData);
+    setMovements(movementData.content);
+    setPage(movementData.page?.number ?? movementData.number ?? nextPage);
+    setTotalPages(
+      movementData.page?.totalPages ?? movementData.totalPages ?? 0,
+    );
+    setTotalElements(
+      movementData.page?.totalElements ??
+        movementData.totalElements ??
+        movementData.content.length,
+    );
     setProducts(productPage.content);
   }
 
@@ -108,7 +125,7 @@ export function Stock() {
       try {
         setLoading(true);
         setErrorMessage(null);
-        await loadStockData();
+        await loadStockData(0);
       } catch (error) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
@@ -163,7 +180,8 @@ export function Stock() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Estoque</h1>
           <p className="text-sm text-muted-foreground">
-            Registre movimentações de estoque e acompanhe o histórico de entradas e saídas.
+            Registre movimentações de estoque e acompanhe o histórico de
+            entradas e saídas.
           </p>
         </div>
 
@@ -189,18 +207,19 @@ export function Stock() {
                 <Label className="text-xs font-medium text-muted-foreground">
                   Produto *
                 </Label>
-                <Select value={productId} onValueChange={setProductId} required>
-                  <SelectTrigger className="h-9 border-border text-sm">
-                    <SelectValue placeholder="Selecione..." />
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border-border">
-                    {products.map((product) => (
-                      <SelectItem key={product.id} value={String(product.id)}>
-                        {product.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <AsyncAutocomplete
+                  value={productId}
+                  selectedLabel={products.find((product) => String(product.id) === productId)?.name}
+                  placeholder="Buscar produto..."
+                  loadOptions={async (search) => {
+                    const page = await listProducts(0, 20, search);
+                    return page.content.map((product) => ({
+                      value: String(product.id),
+                      label: `${product.name} - Estoque ${product.stockQuantity}`,
+                    }));
+                  }}
+                  onChange={setProductId}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -361,7 +380,9 @@ export function Stock() {
               filteredMovements.map((movement) => (
                 <TableRow key={movement.id} className="border-border/50">
                   <TableCell>{movement.productName}</TableCell>
-                  <TableCell>{formatMovementType(movement.movementType)}</TableCell>
+                  <TableCell>
+                    {formatMovementType(movement.movementType)}
+                  </TableCell>
                   <TableCell>{movement.quantity}</TableCell>
                   <TableCell>{movement.observation}</TableCell>
                   <TableCell>{formatDate(movement.createdAt)}</TableCell>
@@ -370,6 +391,13 @@ export function Stock() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadStockData}
+        />
       </div>
     </div>
   );

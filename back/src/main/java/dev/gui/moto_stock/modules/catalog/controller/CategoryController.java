@@ -3,13 +3,15 @@ package dev.gui.moto_stock.modules.catalog.controller;
 import dev.gui.moto_stock.modules.catalog.dto.request.CategoryRequest;
 import dev.gui.moto_stock.modules.catalog.dto.response.CategoryResponse;
 import dev.gui.moto_stock.modules.catalog.service.CategoryService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
@@ -28,11 +30,10 @@ public class CategoryController {
     }
     //GET
     @GetMapping
-    public ResponseEntity<List<CategoryResponse>> lisAllCategories(){
-
-        List<CategoryResponse> categories = categoryService.listAllCategories();
-
-        return ResponseEntity.ok(categories);
+    public ResponseEntity<Page<CategoryResponse>> lisAllCategories(
+            @RequestParam(defaultValue = "") String search,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable){
+        return ResponseEntity.ok(categoryService.listAllCategories(search, PaginationConfig.normalize(pageable)));
     }
 
     @GetMapping("/{id}")

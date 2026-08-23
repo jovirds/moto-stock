@@ -33,7 +33,9 @@ export function Register() {
       await login({ email, password });
       navigate("/dashboard", { replace: true });
     } catch (error) {
-      setErrorMessage(getApiErrorMessage(error, "Não foi possível cadastrar o usuário."));
+      setErrorMessage(
+        getApiErrorMessage(error, "Não foi possível cadastrar o usuário."),
+      );
     } finally {
       setLoading(false);
     }
@@ -43,15 +45,20 @@ export function Register() {
     <main className="dark min-h-screen bg-background text-foreground">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
         <section className="hidden border-r border-border bg-card lg:flex lg:flex-col lg:justify-between lg:p-10">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-orange-500 text-white">
-              <Bike className="h-6 w-6" />
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-orange-500 text-white">
+              <Bike className="h-9 w-9" />
             </div>
+
             <div>
-              <p className="text-xl font-bold">
-                <span className="text-orange-500">Moto</span>Stock
+              <p className="text-3xl font-bold tracking-tight">
+                <span className="text-orange-500">Moto</span>
+                <span className="text-foreground">Stock</span>
               </p>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Sistema de gestão</p>
+
+              <p className="mt-1 text-sm uppercase tracking-wider text-muted-foreground">
+                Sistema de gestão
+              </p>
             </div>
           </div>
 
@@ -60,11 +67,14 @@ export function Register() {
               Crie seu acesso e comece a organizar a operação.
             </p>
             <p className="text-base text-muted-foreground">
-              O cadastro usa o endpoint público do backend e entra no sistema com JWT logo em seguida.
+              O cadastro usa o endpoint público do backend e entra no sistema
+              com JWT logo em seguida.
             </p>
           </div>
 
-          <p className="text-sm text-muted-foreground">Novas contas públicas entram como funcionário.</p>
+          <p className="text-sm text-muted-foreground">
+            Novas contas públicas entram como funcionário.
+          </p>
         </section>
 
         <section className="flex items-center justify-center p-6">
@@ -73,8 +83,12 @@ export function Register() {
               <div className="flex h-12 w-12 items-center justify-center rounded-md bg-orange-500 text-white lg:hidden">
                 <Bike className="h-6 w-6" />
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight">Criar conta no MotoStock</h1>
-              <p className="text-sm text-muted-foreground">Cadastre um usuário para acessar o sistema.</p>
+              <h1 className="text-2xl font-semibold tracking-tight">
+                Criar conta no MotoStock
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Cadastre um usuário para acessar o sistema.
+              </p>
             </div>
 
             {errorMessage && (
@@ -88,7 +102,13 @@ export function Register() {
                 <Label htmlFor="name">Nome</Label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input id="name" name="name" className="pl-9" autoComplete="name" required />
+                  <Input
+                    id="name"
+                    name="name"
+                    className="pl-9"
+                    autoComplete="name"
+                    required
+                  />
                 </div>
               </div>
 
@@ -96,23 +116,42 @@ export function Register() {
                 <Label htmlFor="email">E-mail</Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input id="email" name="email" type="email" className="pl-9" autoComplete="email" required />
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    className="pl-9"
+                    autoComplete="email"
+                    required
+                  />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="password">Senha</Label>
-                <PasswordInput autoComplete="new-password" id="password" name="password" required />
+                <PasswordInput
+                  autoComplete="new-password"
+                  id="password"
+                  name="password"
+                  required
+                />
               </div>
             </div>
 
-            <Button className="w-full bg-orange-500 hover:bg-orange-600" disabled={loading} type="submit">
+            <Button
+              className="w-full bg-orange-500 hover:bg-orange-600"
+              disabled={loading}
+              type="submit"
+            >
               {loading ? "Cadastrando..." : "Cadastrar e entrar"}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
               Já tem uma conta?{" "}
-              <Link className="font-medium text-orange-400 hover:text-orange-300" to="/login">
+              <Link
+                className="font-medium text-orange-400 hover:text-orange-300"
+                to="/login"
+              >
                 Entrar
               </Link>
             </p>

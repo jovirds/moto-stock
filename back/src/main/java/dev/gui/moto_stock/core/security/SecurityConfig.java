@@ -39,33 +39,32 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() //
+                .requestMatchers("/api/auth/**").permitAll() //
 
-                        .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(
+                        "/v3/api-docs/**",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html",
+                        "/swagger-resources/**",
+                        "/webjars/**"
+                ).permitAll() //[cite: 1]
 
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/swagger-resources/**",
-                                "/webjars/**"
-                        ).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/suppliers/**")
+                    .hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
 
-                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers(HttpMethod.PUT, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasAnyRole("ADMIN", "MANAGER")
+                
+                .requestMatchers("/api/products/**", "/api/categories/**", "/api/suppliers/**")
+                    .hasAnyRole("ADMIN", "MANAGER")
 
-                        .requestMatchers("/api/categories/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/api/suppliers/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/api/stock-movements/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/api/customers/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
-                        .requestMatchers("/api/sales/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+                .requestMatchers("/api/stock-movements/**").hasAnyRole("ADMIN", "MANAGER")   
+                .requestMatchers("/api/customers/**", "/api/sales/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
+                .requestMatchers("/api/users/**").hasRole("ADMIN") 
 
-                        .anyRequest().authenticated()
-                );
+                .anyRequest().authenticated() 
+             );
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

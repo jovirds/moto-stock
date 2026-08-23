@@ -21,10 +21,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import {
   createSupplier,
   deleteSupplier,
-  listSuppliers,
+  listSuppliersPage,
   updateSupplier,
 } from "@/services/supplier";
 import type { SupplierRequest, SupplierResponse } from "@/types/supplier";
@@ -47,10 +48,18 @@ export function Suppliers() {
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
-  async function loadSuppliers() {
-    const data = await listSuppliers();
-    setSuppliers(data);
+  async function loadSuppliers(nextPage = page, searchTerm = search) {
+    const data = await listSuppliersPage(nextPage, 20, searchTerm);
+    setSuppliers(data.content);
+    setPage(data.page?.number ?? data.number ?? nextPage);
+    setTotalPages(data.page?.totalPages ?? data.totalPages ?? 0);
+    setTotalElements(
+      data.page?.totalElements ?? data.totalElements ?? data.content.length,
+    );
   }
 
   useEffect(() => {
@@ -58,7 +67,7 @@ export function Suppliers() {
       try {
         setLoading(true);
         setErrorMessage(null);
-        await loadSuppliers();
+        await loadSuppliers(0);
       } catch (error) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
@@ -68,6 +77,21 @@ export function Suppliers() {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(async () => {
+      try {
+        setLoading(true);
+        await loadSuppliers(0, search);
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const filteredSuppliers = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -176,7 +200,8 @@ export function Suppliers() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Fornecedores</h1>
           <p className="text-sm text-muted-foreground">
-            Gerencie os fornecedores responsáveis pelo abastecimento de produtos.
+            Gerencie os fornecedores responsáveis pelo abastecimento de
+            produtos.
           </p>
         </div>
 
@@ -342,9 +367,7 @@ export function Suppliers() {
               <TableHead className="font-bold">E-mail</TableHead>
               <TableHead className="font-bold">Telefone</TableHead>
               <TableHead className="font-bold">Endereço</TableHead>
-              <TableHead className="w-28 text-right font-bold">
-                Ações
-              </TableHead>
+              <TableHead className="w-28 text-right font-bold">Ações</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -403,6 +426,13 @@ export function Suppliers() {
             )}
           </TableBody>
         </Table>
+        <PaginationControls
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          loading={loading}
+          onPageChange={loadSuppliers}
+        />
       </div>
     </div>
   );

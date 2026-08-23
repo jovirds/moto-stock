@@ -49,6 +49,10 @@ public class Product extends BaseEntity {
     @Column(nullable = false)
     private Boolean isActive;
 
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;

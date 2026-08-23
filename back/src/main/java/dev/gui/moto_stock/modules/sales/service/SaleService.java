@@ -14,11 +14,12 @@ import dev.gui.moto_stock.modules.sales.entity.SaleItem;
 import dev.gui.moto_stock.modules.sales.mapper.SaleMapper;
 import dev.gui.moto_stock.modules.sales.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -84,28 +85,22 @@ public class SaleService {
         return saleMapper.toResponse(sale);
     }
 
-    public List<SaleResponse> listAllSales() {
-        return saleRepository.findAll()
-                .stream()
-                .map(saleMapper::toResponse)
-                .toList();
+    @Transactional(readOnly = true)
+    public Page<SaleResponse> listAllSales(Pageable pageable) {
+        return saleRepository.findAll(pageable).map(saleMapper::toResponse);
     }
 
-    public List<SaleResponse> listSalesByCustomer(Long customerId) {
+    @Transactional(readOnly = true)
+    public Page<SaleResponse> listSalesByCustomer(Long customerId, Pageable pageable) {
 
         saleEnsurer.ensureCustomerExists(customerId);
 
-        return saleRepository.findByCustomerId(customerId)
-                .stream()
-                .map(saleMapper::toResponse)
-                .toList();
+        return saleRepository.findByCustomerId(customerId, pageable).map(saleMapper::toResponse);
     }
 
-    public List<SaleResponse> listSalesByUser(Long userId) {
-        return saleRepository.findByUserId(userId)
-                .stream()
-                .map(saleMapper::toResponse)
-                .toList();
+    @Transactional(readOnly = true)
+    public Page<SaleResponse> listSalesByUser(Long userId, Pageable pageable) {
+        return saleRepository.findByUserId(userId, pageable).map(saleMapper::toResponse);
     }
 
     @Transactional

@@ -7,10 +7,10 @@ import dev.gui.moto_stock.modules.catalog.entity.Category;
 import dev.gui.moto_stock.modules.catalog.mapper.CategoryMapper;
 import dev.gui.moto_stock.modules.catalog.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -33,11 +33,8 @@ public class CategoryService {
     }
 
     // GET
-    public List<CategoryResponse> listAllCategories() {
-        return categoryRepository.findAll()
-                .stream()
-                .map(categoryMapper::toResponse)
-                .toList();
+    public Page<CategoryResponse> listAllCategories(String search, Pageable pageable) {
+        return categoryRepository.findAllBySearch(search.trim(), pageable).map(categoryMapper::toResponse);
     }
 
     public CategoryResponse listCategoryById(Long id) {

@@ -3,13 +3,15 @@ package dev.gui.moto_stock.modules.partner.controller;
 import dev.gui.moto_stock.modules.partner.dto.request.CustomerRequest;
 import dev.gui.moto_stock.modules.partner.dto.response.CustomerResponse;
 import dev.gui.moto_stock.modules.partner.service.CustomerService;
+import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/customers")
@@ -31,11 +33,10 @@ public class CustomerController {
 
     // GET
     @GetMapping
-    public ResponseEntity<List<CustomerResponse>> listAllCustomers() {
-
-        List<CustomerResponse> customers = customerService.listAllCustomers();
-
-        return ResponseEntity.ok(customers);
+    public ResponseEntity<Page<CustomerResponse>> listAllCustomers(
+            @RequestParam(defaultValue = "") String search,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(customerService.listAllCustomers(search, PaginationConfig.normalize(pageable)));
     }
 
     @GetMapping("/{id}")
