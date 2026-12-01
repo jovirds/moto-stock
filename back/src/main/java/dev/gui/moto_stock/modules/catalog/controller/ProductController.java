@@ -1,6 +1,7 @@
 package dev.gui.moto_stock.modules.catalog.controller;
 
 import dev.gui.moto_stock.modules.catalog.dto.request.ProductRequest;
+import dev.gui.moto_stock.modules.catalog.dto.response.ProductPageResponse;
 import dev.gui.moto_stock.modules.catalog.dto.response.ProductResponse;
 import dev.gui.moto_stock.modules.catalog.service.ProductService;
 import dev.gui.moto_stock.core.config.PaginationConfig;
@@ -28,6 +29,14 @@ public class ProductController {
     }
 
     // GET
+    @GetMapping("/search")
+    public ResponseEntity<ProductPageResponse> searchProducts(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(productService.searchProducts(q, page, size));
+    }
+
     @GetMapping
     public ResponseEntity<Page<ProductResponse>> listAllProducts(
             @RequestParam(defaultValue = "") String search,
