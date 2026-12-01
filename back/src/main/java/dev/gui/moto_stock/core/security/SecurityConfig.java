@@ -61,6 +61,7 @@ public class SecurityConfig {
 
                 .requestMatchers("/api/stock-movements/**").hasAnyRole("ADMIN", "MANAGER")   
                 .requestMatchers("/api/customers/**", "/api/sales/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
+                .requestMatchers(HttpMethod.PATCH, "/api/users/me/password").authenticated()
                 .requestMatchers("/api/users/**").hasRole("ADMIN") 
 
                 .anyRequest().authenticated() 
