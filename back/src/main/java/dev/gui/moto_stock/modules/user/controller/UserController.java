@@ -1,9 +1,11 @@
 package dev.gui.moto_stock.modules.user.controller;
 
+import dev.gui.moto_stock.core.config.PaginationConfig;
+import dev.gui.moto_stock.core.security.CustomUserDetails;
+import dev.gui.moto_stock.modules.user.dto.request.ChangePasswordRequest;
 import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
 import dev.gui.moto_stock.modules.user.service.UserService;
-import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -11,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -40,6 +43,23 @@ public class UserController {
     public ResponseEntity<Page<UserResponse>> listAllUsers(
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(userService.listAll(PaginationConfig.normalize(pageable)));
+    }
+
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+            @RequestBody @Valid ChangePasswordRequest request,
+            Authentication authentication
+    ) {
+        userService.changePassword(getAuthenticatedUserId(authentication), request);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Long getAuthenticatedUserId(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails userDetails) {
+            return userDetails.getUser().getId();
+        }
+
+        throw new IllegalStateException("Usuário autenticado não encontrado.");
     }
 
 }
