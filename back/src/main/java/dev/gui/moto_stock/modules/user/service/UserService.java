@@ -1,5 +1,6 @@
 package dev.gui.moto_stock.modules.user.service;
 
+import dev.gui.moto_stock.modules.user.dto.request.ChangePasswordRequest;
 import dev.gui.moto_stock.modules.user.dto.request.RegisterRequest;
 import dev.gui.moto_stock.modules.user.dto.request.UserRequest;
 import dev.gui.moto_stock.modules.user.dto.response.UserResponse;
@@ -61,5 +62,15 @@ public class UserService {
 
         User user = userEnsurer.ensureUserExists(id);
         return userMapper.toResponse(user);
+    }
+
+    @Transactional
+    public void changePassword(Long authenticatedUserId, ChangePasswordRequest request) {
+        User user = userEnsurer.ensureUserExists(authenticatedUserId);
+
+        userEnsurer.ensureNewPasswordMatchesConfirmation(request.newPassword(), request.confirmNewPassword());
+
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 }
