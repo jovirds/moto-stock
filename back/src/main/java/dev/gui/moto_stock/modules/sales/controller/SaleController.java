@@ -1,9 +1,11 @@
 package dev.gui.moto_stock.modules.sales.controller;
 
 import dev.gui.moto_stock.core.security.CustomUserDetails;
+import dev.gui.moto_stock.modules.sales.dto.request.SaleDiscountRequest;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleRequest;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
 import dev.gui.moto_stock.modules.sales.service.SaleService;
+import dev.gui.moto_stock.modules.user.entity.User;
 import dev.gui.moto_stock.core.config.PaginationConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -64,16 +66,31 @@ public class SaleController {
             @PathVariable("id") Long id,
             Authentication authentication
     ) {
-        saleService.cancelSale(id, getAuthenticatedUserId(authentication));
+        saleService.cancelSale(id, getAuthenticatedUser(authentication).getId());
 
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/discount")
+    public ResponseEntity<SaleResponse> applyDiscount(
+            @PathVariable("id") Long id,
+            @RequestBody @Valid SaleDiscountRequest request,
+            Authentication authentication
+    ) {
+        SaleResponse sale = saleService.applyDiscount(id, request, getAuthenticatedUser(authentication).getRole());
+
+        return ResponseEntity.ok(sale);
+    }
+
     private Long getAuthenticatedUserId(Authentication authentication) {
+        return getAuthenticatedUser(authentication).getId();
+    }
+
+    private User getAuthenticatedUser(Authentication authentication) {
         Object principal = authentication.getPrincipal();
 
         if (principal instanceof CustomUserDetails userDetails) {
-            return userDetails.getUser().getId();
+            return userDetails.getUser();
         }
 
         throw new IllegalStateException("Usuário autenticado não encontrado.");
