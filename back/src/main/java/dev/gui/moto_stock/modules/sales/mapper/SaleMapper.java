@@ -23,6 +23,8 @@ public interface SaleMapper {
     @Mapping(target = "customer", source = "customer")
     @Mapping(target = "userId", source = "userId")
     @Mapping(target = "totalAmount", expression = "java(java.math.BigDecimal.ZERO)")
+    @Mapping(target = "discountPercentage", expression = "java(java.math.BigDecimal.ZERO)")
+    @Mapping(target = "discountAmount", expression = "java(java.math.BigDecimal.ZERO)")
     @Mapping(target = "items", ignore = true)
     @Mapping(target = "isActive", constant = "true")
     Sale toEntity(SaleRequest request, Customer customer, Long userId);
