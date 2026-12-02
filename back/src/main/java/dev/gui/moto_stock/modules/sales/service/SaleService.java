@@ -5,6 +5,7 @@ import dev.gui.moto_stock.modules.inventory.dto.request.StockMovementRequest;
 import dev.gui.moto_stock.modules.inventory.entity.enums.MovementType;
 import dev.gui.moto_stock.modules.inventory.service.StockMovementService;
 import dev.gui.moto_stock.modules.partner.entity.Customer;
+import dev.gui.moto_stock.modules.sales.dto.request.SaleDiscountRequest;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleItemRequest;
 import dev.gui.moto_stock.modules.sales.dto.request.SaleRequest;
 import dev.gui.moto_stock.modules.sales.dto.response.SaleResponse;
@@ -13,6 +14,9 @@ import dev.gui.moto_stock.modules.sales.entity.Sale;
 import dev.gui.moto_stock.modules.sales.entity.SaleItem;
 import dev.gui.moto_stock.modules.sales.mapper.SaleMapper;
 import dev.gui.moto_stock.modules.sales.repository.SaleRepository;
+import dev.gui.moto_stock.modules.user.ensurer.UserEnsurer;
+import dev.gui.moto_stock.modules.user.entity.User;
+import dev.gui.moto_stock.modules.user.entity.enums.AppRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +36,8 @@ public class SaleService {
     private final SaleEnsurer saleEnsurer;
 
     private final StockMovementService stockMovementService;
+
+    private final UserEnsurer userEnsurer;
 
     // POST
     @Transactional
@@ -124,5 +130,28 @@ public class SaleService {
 
         sale.setIsActive(false);
         saleRepository.save(sale);
+    }
+
+    @Transactional
+    public SaleResponse applyDiscount(Long saleId, SaleDiscountRequest request, AppRole authenticatedUserRole) {
+        Sale sale = saleEnsurer.ensureSaleExists(saleId);
+
+        User saleOwner = userEnsurer.ensureUserExists(sale.getUserId());
+        saleEnsurer.ensureDiscountWithinRoleLimit(request.percentage(), saleOwner.getRole());
+
+        BigDecimal subtotal = sale.getItems().stream()
+                .map(item -> item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal discountAmount = subtotal
+                .multiply(request.percentage())
+                .setScale(2, RoundingMode.HALF_UP);
+
+        sale.setDiscountPercentage(request.percentage());
+        sale.setDiscountAmount(discountAmount);
+        sale.setTotalAmount(subtotal.subtract(discountAmount));
+
+        Sale savedSale = saleRepository.save(sale);
+        return saleMapper.toResponse(savedSale);
     }
 }
