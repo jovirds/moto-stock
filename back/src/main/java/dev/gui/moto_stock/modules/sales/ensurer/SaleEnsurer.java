@@ -8,8 +8,11 @@ import dev.gui.moto_stock.modules.partner.entity.Customer;
 import dev.gui.moto_stock.modules.partner.repository.CustomerRepository;
 import dev.gui.moto_stock.modules.sales.entity.Sale;
 import dev.gui.moto_stock.modules.sales.repository.SaleRepository;
+import dev.gui.moto_stock.modules.user.entity.enums.AppRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
 
 @Component
 @RequiredArgsConstructor
@@ -25,6 +28,12 @@ public class SaleEnsurer {
     public void ensureSaleIsActive(Sale sale) {
         if (!sale.getIsActive()) {
             throw new BusinessRuleException("Esta venda já encontra-se cancelada.");
+        }
+    }
+
+    public void ensureDiscountWithinRoleLimit(BigDecimal percentage, AppRole role) {
+        if (role == null || percentage.compareTo(role.getMaxDiscountPercentage()) > 0) {
+            throw new BusinessRuleException("Percentual de desconto excede o limite permitido para o seu perfil.");
         }
     }
 

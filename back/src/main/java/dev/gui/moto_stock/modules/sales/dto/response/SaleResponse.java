@@ -9,6 +9,8 @@ public record SaleResponse(
         Long customerId,
         String customerName,
         Long userId,
+        BigDecimal discountPercentage,
+        BigDecimal discountAmount,
         BigDecimal totalAmount,
         Boolean isActive,
         LocalDateTime createdAt,
